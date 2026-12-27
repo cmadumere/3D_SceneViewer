@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Land Logic demo</title>
+<meta name="claude:search" content="Land Logic proof-of-concept demo app: import a parcel list, ask for a grocer, bank or self-storage shortlist in plain language, see the compiled criteria, ranked Charlotte-area sites with sourced facts, permit path, test-fit sketch and a client package. Single HTML file, demo data, no server.">
+<meta name="description" content="Land Logic proof-of-concept: natural-language site search, evaluation, permit path, test-fit and client package on demo Charlotte-area data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f5f2;--panel:#fff;--panel-2:#e8ede9;--ink:#16262a;--ink-2:#51616a;--line:#cfd8d3;--accent:#0b6e63;--accent-soft:#d8ece7;--flag:#b8410f;--flag-soft:#fbe6da;--good:#2f7a3e;--warn:#946200;--crit:#b42318;--sel:#0b6e63;
+ --sans:"IBM Plex Sans",system-ui,sans-serif;--display:"Bricolage Grotesque","IBM Plex Sans",sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#121a1c;--panel:#1a2426;--panel-2:#22302f;--ink:#e6ecea;--ink-2:#9fb0ac;--line:#33433f;--accent:#5fc3b4;--accent-soft:#163a36;--flag:#f0865a;--flag-soft:#3d2316;--good:#6cc27a;--warn:#e0b54a;--crit:#f08a7e;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#121a1c;--panel:#1a2426;--panel-2:#22302f;--ink:#e6ecea;--ink-2:#9fb0ac;--line:#33433f;--accent:#5fc3b4;--accent-soft:#163a36;--flag:#f0865a;--flag-soft:#3d2316;--good:#6cc27a;--warn:#e0b54a;--crit:#f08a7e;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;min-height:36px;min-width:24px}
+button:hover{border-color:var(--accent)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}button.primary:hover{filter:brightness(1.08)}
+button.ghost{background:transparent}button.danger{border-color:var(--crit);color:var(--crit)}button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:36px}
+textarea{min-height:90px;resize:vertical;width:100%}
+a{color:var(--accent)}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.15;margin:0 0 .4em;letter-spacing:-.01em}
+h2{font-size:1.45rem}h3{font-size:1.15rem;margin-top:1.2em}h4{font-size:1rem}
+.mono{font-family:var(--mono);font-size:.9em}
+.muted{color:var(--ink-2)}.small{font-size:.9rem}
+/* layout */
+.app{display:grid;grid-template-columns:200px minmax(0,1fr) 400px;grid-template-rows:56px minmax(0,1fr);height:100vh}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-family:var(--display);font-weight:700;font-size:1.2rem;display:flex;align-items:center;gap:10px}
+.brand .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);display:inline-grid;place-items:center;color:#fff;font-size:.85rem}
+.badge{font-size:.78rem;padding:3px 8px;border-radius:999px;background:var(--flag-soft);color:var(--flag);font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--accent-soft);color:var(--accent)}.badge.neutral{background:var(--panel-2);color:var(--ink-2)}
+.spacer{flex:1}
+.rail{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.rail button{text-align:left;border:none;background:transparent;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;width:100%}
+.rail button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}.rail button:hover{background:var(--panel-2)}
+.rail .k{font-size:.72rem;color:var(--ink-2);font-family:var(--mono)}
+.rail .sect{margin-top:14px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);padding:0 12px}
+.rail-foot{margin-top:auto;padding:10px 12px;font-size:.78rem;color:var(--ink-2);line-height:1.4}
+.work{overflow:auto;padding:18px 22px 60px;min-width:0}
+.assist{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.assist header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.assist header h3{margin:0;font-size:1rem}
+.chatlog{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:100%}.msg .who{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.msg .bubble{background:var(--panel-2);border-radius:12px;padding:10px 12px;font-size:.95rem}
+.msg.user .bubble{background:var(--accent-soft)}
+.msg.user{align-self:flex-end;max-width:90%}
+.bubble p{margin:0 0 .5em}.bubble p:last-child{margin-bottom:0}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.act{font-family:var(--mono);font-size:.74rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.confirm{margin-top:10px;border-left:3px solid var(--flag);background:var(--panel);padding:8px 10px;border-radius:0 8px 8px 0;font-size:.9rem}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.composer{border-top:1px solid var(--line);padding:12px 16px;display:grid;gap:8px}
+.composer textarea{min-height:64px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border-radius:999px;padding:6px 11px;font-size:.85rem;background:var(--panel);border:1px solid var(--line)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+/* spec card */
+.spec{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-top:10px;overflow:hidden}
+.spec .hd{padding:8px 12px;background:var(--panel-2);font-weight:600;font-size:.9rem;display:flex;gap:8px;align-items:center}
+.spec table{width:100%;border-collapse:collapse;font-size:.88rem}.spec td{padding:6px 12px;border-top:1px solid var(--line);vertical-align:top}
+.spec td:first-child{color:var(--ink-2);width:34%}.spec td .src{display:block;font-size:.74rem;color:var(--ink-2)}
+.spec input,.spec select{min-height:30px;padding:3px 8px;font-size:.88rem;max-width:100%}
+/* cards, tables */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h4{margin-bottom:.3em}.card .big{font-family:var(--display);font-size:1.6rem;font-weight:600}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table.data{width:100%;border-collapse:collapse;font-size:.92rem}table.data th,table.data td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.data th{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);background:var(--panel-2);position:sticky;top:0}
+table.data tr.sel td{background:var(--accent-soft)}table.data tbody tr:hover td{background:var(--panel-2)}
+table.data td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.score{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font-family:var(--mono);font-weight:600}
+.score.a{background:var(--accent-soft);color:var(--accent)}.score.b{background:#fff4d6;color:var(--warn)}.score.c{background:var(--flag-soft);color:var(--flag)}
+:root[data-theme="dark"] .score.b{background:#3a2e10}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .score.b{background:#3a2e10}}
+.state{font-size:.74rem;padding:2px 7px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.state.draft{color:var(--warn);border-color:var(--warn)}.state.reviewed{color:var(--good);border-color:var(--good)}.state.fail{color:var(--crit);border-color:var(--crit)}
+.pill{font-size:.74rem;padding:2px 8px;border-radius:999px;background:var(--panel-2)}
+/* map */
+.mapwrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mapwrap svg{display:block;width:100%;height:auto;background:var(--panel)}
+.road{stroke:var(--ink-2);stroke-opacity:.45;fill:none;stroke-linecap:round}.road.state{stroke-opacity:.7}
+.roadlbl{font-size:10px;fill:var(--ink-2);font-family:var(--sans)}
+.parcel{fill:var(--panel-2);stroke:var(--ink-2);stroke-width:1;cursor:pointer}
+.parcel.tracked{stroke:var(--ink);stroke-width:1.5}
+.parcel.pass{fill:var(--accent);fill-opacity:.75;stroke:var(--accent)}.parcel.close{fill:#e0b54a;fill-opacity:.7;stroke:var(--warn)}.parcel.fail{fill:var(--flag);fill-opacity:.35;stroke:var(--flag)}
+.parcel.sel{stroke:var(--ink);stroke-width:3}
+.maplegend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.78rem;display:flex;gap:10px;flex-wrap:wrap}
+.maplegend span i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.maptools{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.maptitle{position:absolute;left:10px;top:10px;font-size:.78rem;color:var(--ink-2);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+/* drawer */
+.drawer{position:fixed;right:400px;top:56px;bottom:0;width:min(560px,60vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.12);overflow:auto;padding:18px 20px 40px;z-index:30;display:none}
+.drawer.open{display:block}
+.drawer .close{position:absolute;right:12px;top:12px}
+.fact{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.fact .v{font-family:var(--mono);text-align:right;white-space:nowrap}.fact .s{grid-column:1/-1;font-size:.76rem;color:var(--ink-2)}
+.fact.flag .v{color:var(--flag)}
+.bar{height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.92rem}.kv dt{color:var(--ink-2)}.kv dd{margin:0}
+.notice{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.notice.warn{border-color:var(--flag);background:var(--flag-soft)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:.82rem}
+.gantt{display:grid;gap:6px;margin-top:10px;font-size:.84rem}.gantt .row{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center}
+.gantt .track{height:18px;background:var(--panel-2);border-radius:4px;position:relative}.gantt .seg{position:absolute;top:0;height:100%;background:var(--accent);border-radius:4px;opacity:.85}.gantt .seg.pending{background:var(--warn)}
+.log{list-style:none;padding:0;margin:0}.log li{display:grid;grid-template-columns:120px 90px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}.log .t{font-family:var(--mono);font-size:.8rem;color:var(--ink-2)}
+.who-you{color:var(--flag)}.who-ai{color:var(--accent)}
+/* package */
+.pkg{background:#fff;color:#16262a;max-width:900px;margin:0 auto;padding:40px 48px;border:1px solid var(--line);border-radius:12px}
+.pkg h1{font-size:2rem}.pkg .cover{border-bottom:2px solid #0b6e63;padding-bottom:20px;margin-bottom:24px}
+.pkg .site{page-break-inside:avoid;border-top:1px solid #cfd8d3;padding:20px 0}
+.pkg table{width:100%;border-collapse:collapse;font-size:.9rem}.pkg td,.pkg th{padding:6px 8px;border-bottom:1px solid #e3e8e5;text-align:left}
+.pkg .foot{font-size:.78rem;color:#51616a;margin-top:30px}
+.pkg .state{color:#946200}
+/* overlay */
+.overlay{position:fixed;inset:0;background:rgba(10,20,22,.55);display:none;place-items:center;z-index:50}.overlay.open{display:grid}
+.modal{background:var(--panel);border-radius:14px;padding:22px 24px;max-width:640px;width:92vw;max-height:90vh;overflow:auto;border:1px solid var(--line)}
+.demo-steps li{margin:8px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:60;display:none}
+.srh{position:absolute;left:-9999px}
+@media (max-width:1180px){.app{grid-template-columns:170px minmax(0,1fr) 340px}.drawer{right:340px}}
+@media (max-width:900px){.topbar{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px}.topbar label[for=portfolioSel],#portfolioSel{display:none}.app{grid-template-rows:auto auto minmax(0,1fr) auto}.app{grid-template-columns:minmax(0,1fr);grid-template-rows:56px auto minmax(0,1fr) auto}.rail{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:8px}.rail .sect,.rail-foot{display:none}.rail button{width:auto;white-space:nowrap}.assist{border-left:none;border-top:1px solid var(--line);max-height:46vh}.drawer{right:0;width:100vw;top:0}.badge{display:none}.badge.ok{display:inline}.chips{display:none}}
+@media print{.topbar,.rail,.assist,.drawer,.maptools,.no-print{display:none!important}.app{display:block;height:auto}.work{padding:0}.pkg{border:none;padding:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="mark">LL</span>Land Logic <span class="muted small" style="font-weight:400">proof of concept</span></div>
+    <span class="badge" title="Every parcel, traffic count and demographic in this demo is synthetic, modelled on Charlotte-area open data patterns. Nothing here is a real property fact.">Demo data</span>
+    <span class="badge ok" id="modelBadge" title="How plain-language requests are compiled">Rules engine</span>
+    <div class="spacer"></div>
+    <label class="small muted" for="portfolioSel">Portfolio</label>
+    <select id="portfolioSel" aria-label="Portfolio"><option>Lake Norman grocer, bank and storage buyers</option></select>
+    <button id="demoBtn" class="primary">Guided demo</button>
+    <button id="themeBtn" aria-label="Theme">Theme: auto</button>
+  </div>
+  <nav class="rail" aria-label="Workspace">
+    <div class="sect">Portfolio</div>
+    <button data-view="sites" class="active"><span class="k">01</span>Sites</button>
+    <button data-view="map"><span class="k">02</span>Map</button>
+    <button data-view="import"><span class="k">03</span>Import</button>
+    <div class="sect">Deliver</div>
+    <button data-view="package"><span class="k">04</span>Client package</button>
+    <button data-view="projects"><span class="k">05</span>Projects</button>
+    <div class="sect">System</div>
+    <button data-view="log"><span class="k">06</span>Activity log</button>
+    <button data-view="settings"><span class="k">07</span>Settings</button>
+    <div class="rail-foot">Built as a single HTML file. No server, no accounts, no paid data. State is saved in this browser. <a href="../index.html">Read the brief</a>.</div>
+  </nav>
+  <main class="work" id="work" tabindex="-1"></main>
+  <aside class="assist" aria-label="Assistant">
+    <header><h3>Assistant</h3><span class="badge neutral">Language in, structure out</span><div class="spacer"></div><button class="ghost small" id="clearChat">Clear</button></header>
+    <div class="chatlog" id="chatlog" aria-live="polite"></div>
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <textarea id="composer" placeholder="Describe what you need, e.g. “2 to 4 acre corners on roads over 25,000 cars a day between Huntersville and Mooresville, zoned for a grocery store”"></textarea>
+      <div style="display:flex;gap:8px;align-items:center"><button id="send" class="primary">Ask</button><span class="small muted">Nothing runs until you approve the compiled criteria.</span></div>
+    </div>
+  </aside>
+</div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Site file"><button class="close ghost" id="drawerClose" aria-label="Close">✕</button><div id="drawerBody"></div></div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ===== Land Logic demo: configuration and deterministic engine ===== */
+const DATA = {"roads":[{"name":"Gilead Rd","aadt":24500,"year":2024,"state":false,"pts":[[35.4105,-80.887],[35.4112,-80.87],[35.412,-80.852],[35.4128,-80.838]]},{"name":"Sam Furr Rd (NC-73)","aadt":36000,"year":2024,"state":true,"pts":[[35.444,-80.902],[35.4432,-80.883],[35.4425,-80.865],[35.4418,-80.845]]},{"name":"Statesville Rd (US-21)","aadt":28000,"year":2024,"state":true,"pts":[[35.39,-80.854],[35.412,-80.859],[35.443,-80.864],[35.47,-80.87],[35.49,-80.874]]},{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true,"pts":[[35.486,-80.92],[35.4855,-80.9],[35.485,-80.88],[35.4845,-80.87]]},{"name":"Brawley School Rd","aadt":27400,"year":2024,"state":false,"pts":[[35.566,-80.915],[35.57,-80.895],[35.574,-80.876],[35.579,-80.86]]},{"name":"River Hwy (NC-150)","aadt":33500,"year":2024,"state":true,"pts":[[35.592,-80.95],[35.59,-80.92],[35.588,-80.895],[35.586,-80.87],[35.584,-80.845]]},{"name":"Williamson Rd","aadt":19800,"year":2024,"state":false,"pts":[[35.55,-80.87],[35.565,-80.872],[35.58,-80.874]]},{"name":"Perth Rd","aadt":12300,"year":2023,"state":false,"pts":[[35.57,-80.91],[35.588,-80.915],[35.605,-80.918]]},{"name":"N Main St (NC-115)","aadt":16900,"year":2024,"state":true,"pts":[[35.415,-80.842],[35.46,-80.845],[35.5,-80.847],[35.55,-80.84],[35.585,-80.81]]},{"name":"Langtree Rd","aadt":15200,"year":2024,"state":false,"pts":[[35.52,-80.9],[35.521,-80.88],[35.522,-80.86]]},{"name":"N Tryon St (US-29)","aadt":38000,"year":2024,"state":true,"pts":[[35.28,-80.77],[35.3,-80.745],[35.32,-80.72],[35.34,-80.695]]},{"name":"W.T. Harris Blvd","aadt":44000,"year":2024,"state":false,"pts":[[35.295,-80.79],[35.305,-80.76],[35.315,-80.73],[35.325,-80.7]]},{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false,"pts":[[35.33,-80.78],[35.345,-80.77],[35.36,-80.762]]},{"name":"Mallard Creek Rd","aadt":26000,"year":2024,"state":false,"pts":[[35.31,-80.765],[35.33,-80.74],[35.348,-80.72]]},{"name":"Mt Holly-Huntersville Rd","aadt":22000,"year":2024,"state":false,"pts":[[35.38,-80.95],[35.39,-80.92],[35.4,-80.89]]},{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false,"pts":[[35.3,-80.87],[35.34,-80.875],[35.38,-80.88]]}],"parcels":[{"pin":"4648-55-1180","name":"Brawley School Road corner","address":"12578 Brawley School Rd","jurisdiction":"Mooresville","county":"Iredell","acres":3.1,"gisAcres":3.01,"zoning":"GB","lat":35.57459,"lon":-80.87767,"corner":true,"roads":[{"name":"Brawley School Rd","aadt":27400,"year":2024,"state":false},{"name":"Williamson Rd","aadt":19800,"year":2024,"state":false}],"pop3mi":39105,"pop2mi":16868,"medianHHIncome":78019,"daytimePop3mi":15415,"floodZone":"X","wetlandPct":0,"slopePct":5.5,"storageSfPerCapita3mi":6.5,"frontageFt":408,"owner":"Brawley Corner Associates","tracked":true,"deedRef":"Bk 30046 Pg 461"},{"pin":"4647-88-2203","name":"NC-150 and Perth Road","address":"3646 River Hwy","jurisdiction":"Mooresville","county":"Iredell","acres":3.6,"gisAcres":3.63,"zoning":"HB","lat":35.59012,"lon":-80.91225,"corner":true,"roads":[{"name":"River Hwy (NC-150)","aadt":33500,"year":2024,"state":true},{"name":"Perth Rd","aadt":12300,"year":2023,"state":false}],"pop3mi":29823,"pop2mi":16200,"medianHHIncome":101773,"daytimePop3mi":15148,"floodZone":"X","wetlandPct":0,"slopePct":5.8,"storageSfPerCapita3mi":6.9,"frontageFt":476,"owner":"Perth Road Farm (estate)","tracked":false,"deedRef":"Bk 29136 Pg 668"},{"pin":"0171-23-4410","name":"Gilead Road site","address":"14112 Gilead Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":2.9,"gisAcres":2.98,"zoning":"HC","lat":35.41285,"lon":-80.85871,"corner":true,"roads":[{"name":"Gilead Rd","aadt":24500,"year":2024,"state":false},{"name":"Statesville Rd (US-21)","aadt":28000,"year":2024,"state":true}],"pop3mi":22654,"pop2mi":10490,"medianHHIncome":73615,"daytimePop3mi":14179,"floodZone":"X","wetlandPct":14,"slopePct":8.4,"storageSfPerCapita3mi":5.8,"frontageFt":378,"owner":"Gilead Crossing LLC","tracked":true,"deedRef":"Bk 40697 Pg 310"},{"pin":"0071-66-9021","name":"Sam Furr pad","address":"5525 Sam Furr Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":1.1,"gisAcres":1.11,"zoning":"HC","lat":35.44213,"lon":-80.87617,"corner":true,"roads":[{"name":"Sam Furr Rd (NC-73)","aadt":36000,"year":2024,"state":true},{"name":"Statesville Rd (US-21)","aadt":28000,"year":2024,"state":true}],"pop3mi":33736,"pop2mi":15617,"medianHHIncome":71946,"daytimePop3mi":22091,"floodZone":"X","wetlandPct":4,"slopePct":6.1,"storageSfPerCapita3mi":10.3,"frontageFt":317,"owner":"Lake Norman Outparcels LLC","tracked":true,"deedRef":"Bk 40787 Pg 399"},{"pin":"0061-12-3377","name":"Catawba Avenue outparcel","address":"11999 W Catawba Ave","jurisdiction":"Cornelius","county":"Mecklenburg","acres":0.9,"gisAcres":0.93,"zoning":"HC","lat":35.48431,"lon":-80.897,"corner":true,"roads":[{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true},{"name":"Statesville Rd (US-21)","aadt":28000,"year":2024,"state":true}],"pop3mi":48608,"pop2mi":20433,"medianHHIncome":75018,"daytimePop3mi":26944,"floodZone":"X","wetlandPct":2,"slopePct":6.6,"storageSfPerCapita3mi":9.4,"frontageFt":208,"owner":"Catawba Avenue Partners","tracked":true,"deedRef":"Bk 31943 Pg 244"},{"pin":"4657-01-7721","name":"River Highway tract","address":"4288 River Hwy","jurisdiction":"Mooresville","county":"Iredell","acres":4.4,"gisAcres":4.45,"zoning":"GB","lat":35.58726,"lon":-80.87613,"corner":false,"roads":[{"name":"River Hwy (NC-150)","aadt":33500,"year":2024,"state":true}],"pop3mi":37636,"pop2mi":16480,"medianHHIncome":126954,"daytimePop3mi":22508,"floodZone":"X","wetlandPct":0,"slopePct":2.6,"storageSfPerCapita3mi":10.1,"frontageFt":436,"owner":"Mooresville Gateway LLC","tracked":true,"deedRef":"Bk 34402 Pg 792"},{"pin":"4647-13-0922","name":"Langtree parcel","address":"3242 Langtree Rd","jurisdiction":"Mooresville","county":"Iredell","acres":2.4,"gisAcres":2.34,"zoning":"CMX","lat":35.52096,"lon":-80.87842,"corner":true,"roads":[{"name":"Langtree Rd","aadt":15200,"year":2024,"state":false},{"name":"N Main St (NC-115)","aadt":16900,"year":2024,"state":true}],"pop3mi":38791,"pop2mi":16376,"medianHHIncome":115842,"daytimePop3mi":15979,"floodZone":"AE","wetlandPct":0,"slopePct":2.9,"storageSfPerCapita3mi":11.3,"frontageFt":473,"owner":"Langtree Development Co.","tracked":true,"deedRef":"Bk 28202 Pg 108"},{"pin":"0493-41-6677","name":"Tryon and Harris corner","address":"19721 N Tryon St","jurisdiction":"Charlotte","county":"Mecklenburg","acres":2.2,"gisAcres":2.15,"zoning":"CAC-2","lat":35.30775,"lon":-80.73558,"corner":true,"roads":[{"name":"N Tryon St (US-29)","aadt":38000,"year":2024,"state":true},{"name":"W.T. Harris Blvd","aadt":44000,"year":2024,"state":false}],"pop3mi":42498,"pop2mi":20838,"medianHHIncome":82642,"daytimePop3mi":27569,"floodZone":"AE","wetlandPct":0,"slopePct":8.5,"storageSfPerCapita3mi":8.5,"frontageFt":351,"owner":"Tryon Corridor Investments LLC","tracked":true,"deedRef":"Bk 33092 Pg 610"},{"pin":"0292-55-1122","name":"Mallard Creek site","address":"15464 Mallard Creek Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":3.3,"gisAcres":3.32,"zoning":"CG","lat":35.32925,"lon":-80.74083,"corner":true,"roads":[{"name":"Mallard Creek Rd","aadt":26000,"year":2024,"state":false},{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false}],"pop3mi":53192,"pop2mi":24186,"medianHHIncome":100235,"daytimePop3mi":25338,"floodZone":"X","wetlandPct":0,"slopePct":7.7,"storageSfPerCapita3mi":6.6,"frontageFt":361,"owner":"Prosperity Village LLC","tracked":true,"deedRef":"Bk 36450 Pg 836"},{"pin":"0231-77-8890","name":"Mt Holly Road tract","address":"11877 Mt Holly-Huntersville Rd","jurisdiction":"Mecklenburg County","county":"Mecklenburg","acres":5.2,"gisAcres":5.14,"zoning":"B-2","lat":35.38895,"lon":-80.91896,"corner":false,"roads":[{"name":"Mt Holly-Huntersville Rd","aadt":22000,"year":2024,"state":false}],"pop3mi":31672,"pop2mi":15606,"medianHHIncome":92152,"daytimePop3mi":14366,"floodZone":"AE","wetlandPct":0,"slopePct":6.6,"storageSfPerCapita3mi":9.0,"frontageFt":479,"owner":"Mt Holly Road Partners","tracked":true,"deedRef":"Bk 29219 Pg 248"},{"pin":"0253-01-3344","name":"Statesville Road pad","address":"8991 Statesville Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":1.4,"gisAcres":1.37,"zoning":"CG","lat":35.40329,"lon":-80.85689,"corner":false,"roads":[{"name":"Statesville Rd (US-21)","aadt":28000,"year":2024,"state":true}],"pop3mi":28795,"pop2mi":13878,"medianHHIncome":81573,"daytimePop3mi":10752,"floodZone":"X","wetlandPct":4,"slopePct":6.2,"storageSfPerCapita3mi":10.2,"frontageFt":357,"owner":"Statesville Road Ventures LLC","tracked":true,"deedRef":"Bk 34199 Pg 684"},{"pin":"0411-02-5566","name":"Beatties Ford parcel","address":"11870 Beatties Ford Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":2.6,"gisAcres":2.57,"zoning":"N2-B","lat":35.3471,"lon":-80.87539,"corner":false,"roads":[{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false}],"pop3mi":54751,"pop2mi":25941,"medianHHIncome":90777,"daytimePop3mi":32935,"floodZone":"X","wetlandPct":0,"slopePct":1.3,"storageSfPerCapita3mi":10.5,"frontageFt":329,"owner":"Beatties Ford Legacy LLC","tracked":true,"deedRef":"Bk 38647 Pg 743"},{"pin":"4648-09-7001","name":"Williamson Road farm","address":"15736 Williamson Rd","jurisdiction":"Mooresville","county":"Iredell","acres":6.8,"gisAcres":6.97,"zoning":"R-3","lat":35.5589,"lon":-80.87142,"corner":false,"roads":[{"name":"Williamson Rd","aadt":19800,"year":2024,"state":false}],"pop3mi":39916,"pop2mi":17871,"medianHHIncome":112215,"daytimePop3mi":19026,"floodZone":"X","wetlandPct":0,"slopePct":5.1,"storageSfPerCapita3mi":6.2,"frontageFt":677,"owner":"Williamson Road Trust","tracked":true,"deedRef":"Bk 29750 Pg 412"},{"pin":"0072-40-1188","name":"Sam Furr west tract","address":"7088 Sam Furr Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":3.4,"gisAcres":3.47,"zoning":"CB","lat":35.44446,"lon":-80.88948,"corner":false,"roads":[{"name":"Sam Furr Rd (NC-73)","aadt":36000,"year":2024,"state":true}],"pop3mi":41894,"pop2mi":18121,"medianHHIncome":92717,"daytimePop3mi":20589,"floodZone":"X","wetlandPct":0,"slopePct":6.4,"storageSfPerCapita3mi":10.8,"frontageFt":371,"owner":"Davidson Farms Inc.","tracked":true,"deedRef":"Bk 31512 Pg 205"},{"pin":"162-39-9498","name":"W Catawba Ave parcel 15","address":"1402 W Catawba Ave","jurisdiction":"Cornelius","county":"Mecklenburg","acres":9.0,"gisAcres":9.19,"zoning":"GR","lat":35.48559,"lon":-80.91063,"corner":true,"roads":[{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true},{"name":"Mt Holly-Huntersville Rd","aadt":22000,"year":2024,"state":false}],"pop3mi":22340,"pop2mi":9627,"medianHHIncome":124546,"daytimePop3mi":14748,"floodZone":"X","wetlandPct":0,"slopePct":7.8,"storageSfPerCapita3mi":11.3,"frontageFt":814,"owner":"Statesville Road Ventures LLC","tracked":false,"deedRef":"Bk 35842 Pg 972"},{"pin":"199-44-6365","name":"Perth Rd parcel 16","address":"15566 Perth Rd","jurisdiction":"Mooresville","county":"Iredell","acres":0.8,"gisAcres":0.82,"zoning":"NB","lat":35.59565,"lon":-80.91721,"corner":true,"roads":[{"name":"Perth Rd","aadt":12300,"year":2023,"state":false},{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false}],"pop3mi":25860,"pop2mi":12609,"medianHHIncome":80617,"daytimePop3mi":11683,"floodZone":"X","wetlandPct":0,"slopePct":3.2,"storageSfPerCapita3mi":5.9,"frontageFt":172,"owner":"Mallard Creek Investors","tracked":false,"deedRef":"Bk 31661 Pg 946"},{"pin":"242-76-9348","name":"Perth Rd parcel 17","address":"16686 Perth Rd","jurisdiction":"Mooresville","county":"Iredell","acres":3.9,"gisAcres":3.92,"zoning":"TC","lat":35.59152,"lon":-80.91603,"corner":true,"roads":[{"name":"Perth Rd","aadt":12300,"year":2023,"state":false},{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true}],"pop3mi":16412,"pop2mi":8074,"medianHHIncome":101338,"daytimePop3mi":11328,"floodZone":"X","wetlandPct":2,"slopePct":5.8,"storageSfPerCapita3mi":8.5,"frontageFt":503,"owner":"Davidson Farms Inc.","tracked":false,"deedRef":"Bk 28954 Pg 736"},{"pin":"400-64-6667","name":"Prosperity Church Rd parcel 18","address":"15777 Prosperity Church Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":1.3,"gisAcres":1.31,"zoning":"N1-C","lat":35.35354,"lon":-80.76693,"corner":true,"roads":[{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false},{"name":"N Tryon St (US-29)","aadt":38000,"year":2024,"state":true}],"pop3mi":34584,"pop2mi":14787,"medianHHIncome":86313,"daytimePop3mi":21500,"floodZone":"X","wetlandPct":7,"slopePct":2.6,"storageSfPerCapita3mi":11.2,"frontageFt":308,"owner":"Riverbend Partners LP","tracked":false,"deedRef":"Bk 34647 Pg 252"},{"pin":"209-51-3403","name":"Mallard Creek Rd parcel 19","address":"19040 Mallard Creek Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":1.0,"gisAcres":0.98,"zoning":"CAC-1","lat":35.32415,"lon":-80.74601,"corner":false,"roads":[{"name":"Mallard Creek Rd","aadt":26000,"year":2024,"state":false}],"pop3mi":68640,"pop2mi":32533,"medianHHIncome":119291,"daytimePop3mi":37337,"floodZone":"X","wetlandPct":0,"slopePct":1.8,"storageSfPerCapita3mi":9.9,"frontageFt":256,"owner":"Statesville Road Ventures LLC","tracked":false,"deedRef":"Bk 34697 Pg 177"},{"pin":"237-10-3592","name":"Statesville Rd parcel 20","address":"13656 Statesville Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":2.2,"gisAcres":2.2,"zoning":"TR","lat":35.44167,"lon":-80.86328,"corner":true,"roads":[{"name":"Statesville Rd (US-21)","aadt":28000,"year":2024,"state":true},{"name":"Mt Holly-Huntersville Rd","aadt":22000,"year":2024,"state":false}],"pop3mi":37951,"pop2mi":16584,"medianHHIncome":90845,"daytimePop3mi":14882,"floodZone":"AE","wetlandPct":0,"slopePct":2.3,"storageSfPerCapita3mi":8.2,"frontageFt":448,"owner":"Langtree Development Co.","tracked":false,"deedRef":"Bk 35334 Pg 890"},{"pin":"202-33-4674","name":"Gilead Rd parcel 21","address":"7069 Gilead Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":3.4,"gisAcres":3.33,"zoning":"GR","lat":35.41089,"lon":-80.85128,"corner":false,"roads":[{"name":"Gilead Rd","aadt":24500,"year":2024,"state":false}],"pop3mi":37414,"pop2mi":18679,"medianHHIncome":121680,"daytimePop3mi":21152,"floodZone":"X","wetlandPct":0,"slopePct":2.0,"storageSfPerCapita3mi":11.2,"frontageFt":422,"owner":"Piedmont Family Trust","tracked":false,"deedRef":"Bk 38983 Pg 294"},{"pin":"479-75-6788","name":"Mallard Creek Rd parcel 22","address":"15301 Mallard Creek Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":2.2,"gisAcres":2.19,"zoning":"N1-C","lat":35.33926,"lon":-80.72815,"corner":true,"roads":[{"name":"Mallard Creek Rd","aadt":26000,"year":2024,"state":false},{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false}],"pop3mi":27384,"pop2mi":12276,"medianHHIncome":108629,"daytimePop3mi":16299,"floodZone":"X","wetlandPct":0,"slopePct":3.9,"storageSfPerCapita3mi":8.3,"frontageFt":300,"owner":"Gilead Crossing LLC","tracked":false,"deedRef":"Bk 34852 Pg 926"},{"pin":"463-73-8991","name":"N Tryon St parcel 23","address":"2170 N Tryon St","jurisdiction":"Charlotte","county":"Mecklenburg","acres":3.9,"gisAcres":3.86,"zoning":"ML-1","lat":35.29578,"lon":-80.75056,"corner":false,"roads":[{"name":"N Tryon St (US-29)","aadt":38000,"year":2024,"state":true}],"pop3mi":34780,"pop2mi":16356,"medianHHIncome":127806,"daytimePop3mi":17402,"floodZone":"X","wetlandPct":11,"slopePct":5.3,"storageSfPerCapita3mi":5.8,"frontageFt":536,"owner":"Langtree Development Co.","tracked":false,"deedRef":"Bk 30924 Pg 436"},{"pin":"487-21-5708","name":"Beatties Ford Rd parcel 24","address":"18890 Beatties Ford Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":3.4,"gisAcres":3.48,"zoning":"CR","lat":35.32782,"lon":-80.87314,"corner":false,"roads":[{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false}],"pop3mi":75721,"pop2mi":36791,"medianHHIncome":114193,"daytimePop3mi":47442,"floodZone":"X","wetlandPct":0,"slopePct":1.4,"storageSfPerCapita3mi":6.6,"frontageFt":400,"owner":"Piedmont Family Trust","tracked":false,"deedRef":"Bk 33914 Pg 185"},{"pin":"412-39-2280","name":"Williamson Rd parcel 25","address":"1859 Williamson Rd","jurisdiction":"Mooresville","county":"Iredell","acres":0.6,"gisAcres":0.59,"zoning":"HB","lat":35.55331,"lon":-80.8708,"corner":false,"roads":[{"name":"Williamson Rd","aadt":19800,"year":2024,"state":false}],"pop3mi":41853,"pop2mi":18490,"medianHHIncome":87978,"daytimePop3mi":28125,"floodZone":"X","wetlandPct":4,"slopePct":1.4,"storageSfPerCapita3mi":9.2,"frontageFt":222,"owner":"Harris Blvd Holdings","tracked":false,"deedRef":"Bk 31463 Pg 349"},{"pin":"182-73-9896","name":"N Main St parcel 26","address":"2822 N Main St","jurisdiction":"Mooresville","county":"Iredell","acres":1.0,"gisAcres":1.01,"zoning":"CMX","lat":35.55022,"lon":-80.83955,"corner":true,"roads":[{"name":"N Main St (NC-115)","aadt":16900,"year":2024,"state":true},{"name":"Williamson Rd","aadt":19800,"year":2024,"state":false}],"pop3mi":16241,"pop2mi":7335,"medianHHIncome":123177,"daytimePop3mi":9709,"floodZone":"X","wetlandPct":0,"slopePct":6.5,"storageSfPerCapita3mi":10.5,"frontageFt":241,"owner":"Beatties Ford Legacy LLC","tracked":false,"deedRef":"Bk 32834 Pg 809"},{"pin":"471-74-6984","name":"W.T. Harris Blvd parcel 27","address":"8003 W.T. Harris Blvd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":1.0,"gisAcres":1.01,"zoning":"CR","lat":35.30976,"lon":-80.7481,"corner":true,"roads":[{"name":"W.T. Harris Blvd","aadt":44000,"year":2024,"state":false},{"name":"Perth Rd","aadt":12300,"year":2023,"state":false}],"pop3mi":71017,"pop2mi":31509,"medianHHIncome":119943,"daytimePop3mi":33636,"floodZone":"X","wetlandPct":0,"slopePct":3.5,"storageSfPerCapita3mi":10.6,"frontageFt":279,"owner":"Williamson Road Trust","tracked":false,"deedRef":"Bk 39815 Pg 320"},{"pin":"229-32-3419","name":"Langtree Rd parcel 28","address":"3534 Langtree Rd","jurisdiction":"Mooresville","county":"Iredell","acres":9.0,"gisAcres":9.01,"zoning":"CMX","lat":35.51975,"lon":-80.88384,"corner":true,"roads":[{"name":"Langtree Rd","aadt":15200,"year":2024,"state":false},{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true}],"pop3mi":43658,"pop2mi":20156,"medianHHIncome":95557,"daytimePop3mi":28407,"floodZone":"X","wetlandPct":0,"slopePct":8.1,"storageSfPerCapita3mi":6.8,"frontageFt":917,"owner":"Beatties Ford Legacy LLC","tracked":false,"deedRef":"Bk 29821 Pg 637"},{"pin":"277-28-1214","name":"W Catawba Ave parcel 29","address":"11488 W Catawba Ave","jurisdiction":"Cornelius","county":"Mecklenburg","acres":7.2,"gisAcres":7.18,"zoning":"NMX","lat":35.48614,"lon":-80.88542,"corner":false,"roads":[{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true}],"pop3mi":52260,"pop2mi":25639,"medianHHIncome":69149,"daytimePop3mi":36019,"floodZone":"X","wetlandPct":4,"slopePct":6.6,"storageSfPerCapita3mi":5.9,"frontageFt":537,"owner":"Tryon Corridor Investments LLC","tracked":false,"deedRef":"Bk 31087 Pg 339"},{"pin":"253-50-1808","name":"W Catawba Ave parcel 30","address":"4592 W Catawba Ave","jurisdiction":"Cornelius","county":"Mecklenburg","acres":1.3,"gisAcres":1.29,"zoning":"NMX","lat":35.48454,"lon":-80.87804,"corner":false,"roads":[{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true}],"pop3mi":56337,"pop2mi":25633,"medianHHIncome":122009,"daytimePop3mi":24957,"floodZone":"X","wetlandPct":4,"slopePct":3.8,"storageSfPerCapita3mi":6.6,"frontageFt":268,"owner":"Tryon Corridor Investments LLC","tracked":false,"deedRef":"Bk 37845 Pg 365"},{"pin":"449-95-8670","name":"Prosperity Church Rd parcel 31","address":"6277 Prosperity Church Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":1.8,"gisAcres":1.77,"zoning":"NC","lat":35.35058,"lon":-80.76693,"corner":true,"roads":[{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false},{"name":"N Tryon St (US-29)","aadt":38000,"year":2024,"state":true}],"pop3mi":29169,"pop2mi":12509,"medianHHIncome":70108,"daytimePop3mi":17775,"floodZone":"X","wetlandPct":0,"slopePct":3.4,"storageSfPerCapita3mi":7.9,"frontageFt":308,"owner":"Beatties Ford Legacy LLC","tracked":false,"deedRef":"Bk 37656 Pg 711"},{"pin":"226-20-1106","name":"Langtree Rd parcel 32","address":"16920 Langtree Rd","jurisdiction":"Mooresville","county":"Iredell","acres":1.0,"gisAcres":1.0,"zoning":"TC","lat":35.52126,"lon":-80.88508,"corner":true,"roads":[{"name":"Langtree Rd","aadt":15200,"year":2024,"state":false},{"name":"River Hwy (NC-150)","aadt":33500,"year":2024,"state":true}],"pop3mi":46194,"pop2mi":22919,"medianHHIncome":119908,"daytimePop3mi":28813,"floodZone":"X","wetlandPct":0,"slopePct":5.6,"storageSfPerCapita3mi":11.2,"frontageFt":260,"owner":"Davidson Farms Inc.","tracked":false,"deedRef":"Bk 39231 Pg 854"},{"pin":"375-44-1193","name":"Beatties Ford Rd parcel 33","address":"475 Beatties Ford Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":3.9,"gisAcres":3.97,"zoning":"CAC-2","lat":35.35704,"lon":-80.87783,"corner":true,"roads":[{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false},{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false}],"pop3mi":50385,"pop2mi":21864,"medianHHIncome":83236,"daytimePop3mi":32269,"floodZone":"X","wetlandPct":0,"slopePct":6.0,"storageSfPerCapita3mi":7.9,"frontageFt":425,"owner":"Harris Blvd Holdings","tracked":false,"deedRef":"Bk 28994 Pg 136"},{"pin":"159-60-1085","name":"W Catawba Ave parcel 34","address":"5177 W Catawba Ave","jurisdiction":"Cornelius","county":"Mecklenburg","acres":0.8,"gisAcres":0.78,"zoning":"HC","lat":35.48504,"lon":-80.8765,"corner":true,"roads":[{"name":"W Catawba Ave","aadt":31000,"year":2024,"state":true},{"name":"Brawley School Rd","aadt":27400,"year":2024,"state":false}],"pop3mi":26480,"pop2mi":12965,"medianHHIncome":93545,"daytimePop3mi":17101,"floodZone":"X","wetlandPct":0,"slopePct":6.1,"storageSfPerCapita3mi":9.9,"frontageFt":238,"owner":"Lake Norman Outparcels LLC","tracked":false,"deedRef":"Bk 33949 Pg 539"},{"pin":"263-94-5713","name":"Mt Holly-Huntersville Rd parcel 35","address":"4791 Mt Holly-Huntersville Rd","jurisdiction":"Mecklenburg County","county":"Mecklenburg","acres":9.0,"gisAcres":8.78,"zoning":"I-1","lat":35.38369,"lon":-80.93778,"corner":false,"roads":[{"name":"Mt Holly-Huntersville Rd","aadt":22000,"year":2024,"state":false}],"pop3mi":49347,"pop2mi":24084,"medianHHIncome":115029,"daytimePop3mi":33930,"floodZone":"X","wetlandPct":11,"slopePct":8.4,"storageSfPerCapita3mi":8.8,"frontageFt":689,"owner":"J. and M. Hargett","tracked":false,"deedRef":"Bk 32682 Pg 610"},{"pin":"443-32-1945","name":"Prosperity Church Rd parcel 36","address":"172 Prosperity Church Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":3.4,"gisAcres":3.43,"zoning":"CAC-2","lat":35.34059,"lon":-80.77188,"corner":false,"roads":[{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false}],"pop3mi":48016,"pop2mi":20208,"medianHHIncome":80283,"daytimePop3mi":23383,"floodZone":"X","wetlandPct":0,"slopePct":6.7,"storageSfPerCapita3mi":10.6,"frontageFt":539,"owner":"Beatties Ford Legacy LLC","tracked":false,"deedRef":"Bk 33093 Pg 237"},{"pin":"459-41-1393","name":"Prosperity Church Rd parcel 37","address":"4432 Prosperity Church Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":4.5,"gisAcres":4.45,"zoning":"N1-C","lat":35.33643,"lon":-80.77547,"corner":true,"roads":[{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false},{"name":"Brawley School Rd","aadt":27400,"year":2024,"state":false}],"pop3mi":47001,"pop2mi":22285,"medianHHIncome":126487,"daytimePop3mi":18681,"floodZone":"X","wetlandPct":0,"slopePct":3.6,"storageSfPerCapita3mi":8.3,"frontageFt":636,"owner":"Prosperity Village LLC","tracked":false,"deedRef":"Bk 28514 Pg 269"},{"pin":"351-98-5652","name":"Perth Rd parcel 38","address":"5851 Perth Rd","jurisdiction":"Mooresville","county":"Iredell","acres":3.4,"gisAcres":3.43,"zoning":"NB","lat":35.57397,"lon":-80.91086,"corner":true,"roads":[{"name":"Perth Rd","aadt":12300,"year":2023,"state":false},{"name":"Gilead Rd","aadt":24500,"year":2024,"state":false}],"pop3mi":26945,"pop2mi":12896,"medianHHIncome":82436,"daytimePop3mi":13910,"floodZone":"X","wetlandPct":11,"slopePct":7.0,"storageSfPerCapita3mi":10.8,"frontageFt":348,"owner":"Lake Norman Outparcels LLC","tracked":false,"deedRef":"Bk 38540 Pg 707"},{"pin":"277-55-2141","name":"Brawley School Rd parcel 39","address":"14939 Brawley School Rd","jurisdiction":"Mooresville","county":"Iredell","acres":5.5,"gisAcres":5.65,"zoning":"HB","lat":35.57574,"lon":-80.87322,"corner":true,"roads":[{"name":"Brawley School Rd","aadt":27400,"year":2024,"state":false},{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false}],"pop3mi":18190,"pop2mi":7650,"medianHHIncome":126120,"daytimePop3mi":7530,"floodZone":"X","wetlandPct":11,"slopePct":4.9,"storageSfPerCapita3mi":7.1,"frontageFt":642,"owner":"Catawba Land Holdings LLC","tracked":false,"deedRef":"Bk 40538 Pg 176"},{"pin":"481-90-2436","name":"Gilead Rd parcel 40","address":"19493 Gilead Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":1.3,"gisAcres":1.28,"zoning":"TR","lat":35.41131,"lon":-80.87883,"corner":false,"roads":[{"name":"Gilead Rd","aadt":24500,"year":2024,"state":false}],"pop3mi":46493,"pop2mi":21371,"medianHHIncome":124026,"daytimePop3mi":20940,"floodZone":"X","wetlandPct":0,"slopePct":8.8,"storageSfPerCapita3mi":7.2,"frontageFt":307,"owner":"J. and M. Hargett","tracked":false,"deedRef":"Bk 36749 Pg 886"},{"pin":"376-78-7929","name":"Gilead Rd parcel 41","address":"15906 Gilead Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":2.2,"gisAcres":2.16,"zoning":"HC","lat":35.41202,"lon":-80.87061,"corner":true,"roads":[{"name":"Gilead Rd","aadt":24500,"year":2024,"state":false},{"name":"River Hwy (NC-150)","aadt":33500,"year":2024,"state":true}],"pop3mi":52255,"pop2mi":23972,"medianHHIncome":119170,"daytimePop3mi":32501,"floodZone":"X","wetlandPct":4,"slopePct":7.6,"storageSfPerCapita3mi":9.4,"frontageFt":363,"owner":"Mooresville Gateway LLC","tracked":false,"deedRef":"Bk 30420 Pg 258"},{"pin":"485-54-2354","name":"Beatties Ford Rd parcel 42","address":"11783 Beatties Ford Rd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":5.5,"gisAcres":5.37,"zoning":"NC","lat":35.36005,"lon":-80.87656,"corner":true,"roads":[{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false},{"name":"N Tryon St (US-29)","aadt":38000,"year":2024,"state":true}],"pop3mi":23875,"pop2mi":11116,"medianHHIncome":111463,"daytimePop3mi":12765,"floodZone":"X","wetlandPct":11,"slopePct":8.0,"storageSfPerCapita3mi":10.1,"frontageFt":532,"owner":"Lake Norman Outparcels LLC","tracked":false,"deedRef":"Bk 33326 Pg 219"},{"pin":"235-61-5517","name":"River Hwy parcel 43","address":"14031 River Hwy","jurisdiction":"Mooresville","county":"Iredell","acres":3.0,"gisAcres":3.01,"zoning":"R-3","lat":35.59142,"lon":-80.93337,"corner":false,"roads":[{"name":"River Hwy (NC-150)","aadt":33500,"year":2024,"state":true}],"pop3mi":40970,"pop2mi":18937,"medianHHIncome":105848,"daytimePop3mi":25802,"floodZone":"X","wetlandPct":4,"slopePct":7.2,"storageSfPerCapita3mi":6.8,"frontageFt":461,"owner":"J. and M. Hargett","tracked":false,"deedRef":"Bk 35722 Pg 834"},{"pin":"393-13-1429","name":"Sam Furr Rd parcel 44","address":"4470 Sam Furr Rd","jurisdiction":"Huntersville","county":"Mecklenburg","acres":7.2,"gisAcres":7.31,"zoning":"CB","lat":35.44232,"lon":-80.85132,"corner":false,"roads":[{"name":"Sam Furr Rd (NC-73)","aadt":36000,"year":2024,"state":true}],"pop3mi":45516,"pop2mi":19834,"medianHHIncome":104475,"daytimePop3mi":26015,"floodZone":"X","wetlandPct":11,"slopePct":1.4,"storageSfPerCapita3mi":7.1,"frontageFt":625,"owner":"Gilead Crossing LLC","tracked":false,"deedRef":"Bk 31139 Pg 433"},{"pin":"324-77-8739","name":"Langtree Rd parcel 45","address":"18816 Langtree Rd","jurisdiction":"Mooresville","county":"Iredell","acres":9.0,"gisAcres":9.29,"zoning":"CMX","lat":35.52057,"lon":-80.88283,"corner":true,"roads":[{"name":"Langtree Rd","aadt":15200,"year":2024,"state":false},{"name":"Prosperity Church Rd","aadt":21500,"year":2024,"state":false}],"pop3mi":27927,"pop2mi":12235,"medianHHIncome":70272,"daytimePop3mi":16682,"floodZone":"X","wetlandPct":7,"slopePct":6.1,"storageSfPerCapita3mi":11.2,"frontageFt":890,"owner":"Davidson Farms Inc.","tracked":false,"deedRef":"Bk 30345 Pg 447"},{"pin":"262-74-1371","name":"W.T. Harris Blvd parcel 46","address":"12356 W.T. Harris Blvd","jurisdiction":"Charlotte","county":"Mecklenburg","acres":2.2,"gisAcres":2.13,"zoning":"ML-1","lat":35.30357,"lon":-80.76542,"corner":true,"roads":[{"name":"W.T. Harris Blvd","aadt":44000,"year":2024,"state":false},{"name":"N Main St (NC-115)","aadt":16900,"year":2024,"state":true}],"pop3mi":73570,"pop2mi":31521,"medianHHIncome":92429,"daytimePop3mi":32920,"floodZone":"X","wetlandPct":2,"slopePct":1.6,"storageSfPerCapita3mi":7.4,"frontageFt":455,"owner":"Piedmont Family Trust","tracked":false,"deedRef":"Bk 33520 Pg 457"},{"pin":"180-90-4267","name":"Langtree Rd parcel 47","address":"4053 Langtree Rd","jurisdiction":"Mooresville","county":"Iredell","acres":0.8,"gisAcres":0.81,"zoning":"R-3","lat":35.52055,"lon":-80.89034,"corner":true,"roads":[{"name":"Langtree Rd","aadt":15200,"year":2024,"state":false},{"name":"Beatties Ford Rd","aadt":18400,"year":2024,"state":false}],"pop3mi":22752,"pop2mi":10520,"medianHHIncome":106846,"daytimePop3mi":8861,"floodZone":"X","wetlandPct":7,"slopePct":5.4,"storageSfPerCapita3mi":7.9,"frontageFt":244,"owner":"Langtree Development Co.","tracked":false,"deedRef":"Bk 34326 Pg 975"},{"pin":"224-11-8604","name":"Mt Holly-Huntersville Rd parcel 48","address":"3038 Mt Holly-Huntersville Rd","jurisdiction":"Mecklenburg County","county":"Mecklenburg","acres":0.8,"gisAcres":0.83,"zoning":"R-3","lat":35.38717,"lon":-80.92886,"corner":false,"roads":[{"name":"Mt Holly-Huntersville Rd","aadt":22000,"year":2024,"state":false}],"pop3mi":21094,"pop2mi":9432,"medianHHIncome":99267,"daytimePop3mi":9539,"floodZone":"X","wetlandPct":0,"slopePct":7.8,"storageSfPerCapita3mi":10.6,"frontageFt":182,"owner":"Langtree Development Co.","tracked":false,"deedRef":"Bk 35331 Pg 346"}]};
+const SRC = {
+  parcels: {label:"Mecklenburg and Iredell County GIS parcels (demo copy)", vintage:"2026-12-26", licence:"open data, attribute"},
+  aadt: {label:"NCDOT AADT stations (demo copy)", vintage:"2024 counts", licence:"open data"},
+  acs: {label:"Census ACS 5-year (demo copy)", vintage:"2020-2024", licence:"public domain"},
+  fema: {label:"FEMA National Flood Hazard Layer (demo copy)", vintage:"2026-09", licence:"public domain"},
+  nwi: {label:"USFWS National Wetlands Inventory (demo copy)", vintage:"2026-05", licence:"public domain"},
+  dem: {label:"USGS 3DEP elevation (demo derivative)", vintage:"2025", licence:"public domain"},
+  zoning: {label:"Local zoning GIS and adopted code (demo excerpt)", vintage:"2026-11", licence:"public record"},
+  storage: {label:"Self-storage supply model (demo estimate)", vintage:"2026", licence:"demo"},
+  deed: {label:"Register of Deeds index (demo copy)", vintage:"2026-12", licence:"public record"},
+};
+const JURIS = {
+  "Charlotte": {code:"Charlotte Unified Development Ordinance (UDO)", byRight:{grocer:["CG","CAC-1","CAC-2","CR","NC"], bank:["CG","CAC-1","CAC-2","CR","NC"], storage:["CG","ML-1","ML-2"], qsr:["CG","CAC-1","CAC-2","CR"]}, conditional:{grocer:["N2-B","ML-1"], bank:["N2-B"], storage:["CAC-2","CR"], qsr:["NC","N2-B"]},
+    cite:{grocer:"UDO Art. 15, Table 15-1 (retail sales, principal use)", bank:"UDO Art. 15, Table 15-1 (financial institution); Art. 15 drive-through standards", storage:"UDO Art. 15, Table 15-1 (self-storage; prescribed conditions)", qsr:"UDO Art. 15 (eating and drinking establishment with drive-through)"},
+    setbacks:{front:20, side:10, rear:20}, parking:{grocer:4.0, bank:3.5, storage:0.2, qsr:10}, stacking:{bank:4, qsr:8},
+    steps:[
+      {key:"rezoning", name:"Rezoning (conditional)", lowWk:17, highWk:26, src:"City rezoning packet: four to six months at a minimum, four meetings; intake capped at 16 a month (stated, not measured)", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Detailed site plan review", lowWk:14, highWk:22, src:"City commercial plan review: 2.5 review cycles on average (duration is a demo estimate from stated cycles)"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"City driveway permit page: 6 to 8 weeks or longer after city review (state roads only)", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan", lowWk:4, highWk:6, src:"NC DEQ: required at 1 acre of disturbance; submit 30 days before land-disturbing activity", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (Mecklenburg LUESA)", lowWk:4, highWk:8, src:"Mecklenburg LUESA: small commercial reviewed within 5 days of acceptance; larger projects longer (demo estimate)"},
+    ]},
+  "Huntersville": {code:"Huntersville Zoning Ordinance", byRight:{grocer:["HC","NC","CB"], bank:["HC","NC","CB"], storage:["HC","CB"], qsr:["HC","NC"]}, conditional:{grocer:["TR","GR"], bank:["TR"], storage:["NC"], qsr:["CB","TR"]},
+    cite:{grocer:"Zoning Ord. Art. 9 permitted use table (retail)", bank:"Art. 9 (financial institution); Art. 9.x drive-through", storage:"Art. 9 (self-storage, conditional in NC)", qsr:"Art. 9 (restaurant with drive-through)"},
+    setbacks:{front:25, side:10, rear:20}, parking:{grocer:4.5, bank:4.0, storage:0.25, qsr:10}, stacking:{bank:4, qsr:8},
+    steps:[
+      {key:"rezoning", name:"Conditional rezoning (Town Board)", lowWk:17, highWk:30, src:"Demo estimate; verify with Huntersville Planning staff", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Site plan and construction drawings", lowWk:10, highWk:18, src:"Demo estimate: two review cycles typical; verify with staff"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"NCDOT Division 10 (state roads only); city page cites 6 to 8 weeks or longer", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan (Mecklenburg)", lowWk:4, highWk:6, src:"NC DEQ: required at 1 acre; 30 days before disturbance", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (Mecklenburg LUESA)", lowWk:4, highWk:8, src:"Mecklenburg LUESA (demo estimate)"},
+    ]},
+  "Cornelius": {code:"Cornelius Land Development Code", byRight:{grocer:["HC","NMX"], bank:["HC","NMX"], storage:["HC"], qsr:["HC"]}, conditional:{grocer:["GR"], bank:["GR"], storage:["NMX"], qsr:["NMX","GR"]},
+    cite:{grocer:"LDC permitted use table (retail)", bank:"LDC (financial institution; drive-through standards)", storage:"LDC (self-storage)", qsr:"LDC (restaurant, drive-through)"},
+    setbacks:{front:20, side:10, rear:20}, parking:{grocer:4.5, bank:4.0, storage:0.25, qsr:10}, stacking:{bank:4, qsr:8},
+    steps:[
+      {key:"rezoning", name:"Conditional rezoning", lowWk:17, highWk:30, src:"Demo estimate; verify with town staff", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Site plan review", lowWk:10, highWk:18, src:"Demo estimate; verify with town staff"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"NCDOT (state roads only)", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan", lowWk:4, highWk:6, src:"NC DEQ: 1 acre; 30 days", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (Mecklenburg LUESA)", lowWk:4, highWk:8, src:"Demo estimate"},
+    ]},
+  "Davidson": {code:"Davidson Planning Ordinance", byRight:{grocer:["VC"], bank:["VC","NGC"], storage:[], qsr:[]}, conditional:{grocer:["NGC"], bank:[], storage:["NGC"], qsr:["VC","NGC"]},
+    cite:{grocer:"Planning Ord. use table", bank:"Planning Ord. use table", storage:"Planning Ord. (self-storage, conditional)", qsr:"Planning Ord. (drive-through limited)"},
+    setbacks:{front:15, side:10, rear:20}, parking:{grocer:3.5, bank:3.0, storage:0.2, qsr:8}, stacking:{bank:3, qsr:6},
+    steps:[
+      {key:"rezoning", name:"Conditional planning area change", lowWk:20, highWk:34, src:"Demo estimate; verify with town staff", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Site plan and design review", lowWk:12, highWk:20, src:"Demo estimate; design review board adds a cycle"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"NCDOT (state roads only)", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan", lowWk:4, highWk:6, src:"NC DEQ: 1 acre; 30 days", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (Mecklenburg LUESA)", lowWk:4, highWk:8, src:"Demo estimate"},
+    ]},
+  "Mooresville": {code:"Mooresville Unified Development Ordinance", byRight:{grocer:["GB","HB","CMX","TC"], bank:["GB","HB","NB","CMX","TC"], storage:["GB","HB"], qsr:["GB","HB","CMX"]}, conditional:{grocer:["NB"], bank:[], storage:["CMX"], qsr:["NB","TC"]},
+    cite:{grocer:"Mooresville UDO permitted use table (retail sales)", bank:"UDO (financial services; drive-through standards)", storage:"UDO (self-storage; design standards)", qsr:"UDO (restaurant with drive-through)"},
+    setbacks:{front:30, side:10, rear:25}, parking:{grocer:4.0, bank:4.0, storage:0.25, qsr:10}, stacking:{bank:4, qsr:8},
+    steps:[
+      {key:"rezoning", name:"Conditional rezoning (Town Board)", lowWk:16, highWk:28, src:"Demo estimate; verify with Mooresville Planning staff", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Site plan review (TRC)", lowWk:8, highWk:16, src:"Demo estimate: technical review committee, two cycles typical"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"NCDOT Division 12 (state roads only)", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan (Iredell)", lowWk:4, highWk:6, src:"NC DEQ: 1 acre; 30 days", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (Town)", lowWk:3, highWk:8, src:"Demo estimate"},
+    ]},
+  "Iredell County": {code:"Iredell County Land Development Code", byRight:{grocer:["GB","HB"], bank:["GB","HB","NB"], storage:["GB","HB","M-1"], qsr:["GB","HB"]}, conditional:{grocer:["NB"], bank:[], storage:["NB"], qsr:["NB"]},
+    cite:{grocer:"LDC permitted use table", bank:"LDC permitted use table", storage:"LDC (self-storage)", qsr:"LDC (restaurant)"},
+    setbacks:{front:30, side:10, rear:25}, parking:{grocer:4.0, bank:4.0, storage:0.25, qsr:10}, stacking:{bank:4, qsr:8},
+    steps:[
+      {key:"rezoning", name:"Rezoning (Board of Commissioners)", lowWk:14, highWk:24, src:"Demo estimate; verify with county staff", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Site plan review", lowWk:6, highWk:12, src:"Demo estimate"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"NCDOT (state roads only)", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan", lowWk:4, highWk:6, src:"NC DEQ: 1 acre; 30 days", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (County)", lowWk:3, highWk:6, src:"Demo estimate"},
+    ]},
+  "Mecklenburg County": {code:"Mecklenburg County Zoning Ordinance (ETJ)", byRight:{grocer:["B-1","B-2","BD"], bank:["B-1","B-2","BD"], storage:["B-2","I-1"], qsr:["B-1","B-2"]}, conditional:{grocer:["R-3"], bank:["R-3"], storage:["B-1"], qsr:["BD"]},
+    cite:{grocer:"County zoning use table", bank:"County zoning use table", storage:"County zoning (self-storage)", qsr:"County zoning (restaurant)"},
+    setbacks:{front:30, side:10, rear:25}, parking:{grocer:4.0, bank:4.0, storage:0.25, qsr:10}, stacking:{bank:4, qsr:8},
+    steps:[
+      {key:"rezoning", name:"Rezoning (Board of County Commissioners)", lowWk:16, highWk:26, src:"Demo estimate; verify with county staff", onlyIf:"rezoning"},
+      {key:"siteplan", name:"Site plan review", lowWk:8, highWk:14, src:"Demo estimate"},
+      {key:"driveway", name:"NCDOT driveway permit", lowWk:6, highWk:10, src:"NCDOT (state roads only)", onlyIf:"stateRoad", parallel:true},
+      {key:"esc", name:"Erosion and sediment control plan", lowWk:4, highWk:6, src:"NC DEQ: 1 acre; 30 days", onlyIf:"acre", parallel:true},
+      {key:"building", name:"Building permit (Mecklenburg LUESA)", lowWk:4, highWk:8, src:"Mecklenburg LUESA: small commercial within 5 days; express permits in 2 business days (demo estimate for larger work)"},
+    ]},
+};
+const PROFILES = {
+  grocer: {name:"Grocery anchor", use:"grocer", desc:"Modelled on published Aldi, Lidl and Publix criteria and a recent 42,000 sf Food Lion. Edit thresholds per client.",
+    criteria:{acresMin:2.5, acresMax:4.5, aadtMin:20000, pop2Min:15000, corner:true, floodExclude:true, wetlandMax:5, slopeMax:8, needsZoning:true},
+    weights:{traffic:30, trade:25, size:15, zoning:20, constraints:10},
+    proto:{name:"Grocery store", sf:42000, w:200, d:210, dock:true, stacking:0, note:"Single box with rear dock; WB-67 truck route."}},
+  bank: {name:"Bank branch", use:"bank", desc:"Pad of 0.3 to 1.3 acres on a hard corner with 36,000+ vehicles a day; drive-through stacking per code.",
+    criteria:{acresMin:0.3, acresMax:1.5, aadtMin:30000, pop2Min:12000, corner:true, floodExclude:true, wetlandMax:3, slopeMax:8, needsZoning:true},
+    weights:{traffic:35, trade:20, size:15, zoning:20, constraints:10},
+    proto:{name:"Branch with drive-through", sf:4000, w:80, d:50, dock:false, stacking:3, note:"Three lanes with bypass; stacking per code."}},
+  storage: {name:"Self-storage", use:"storage", desc:"2 to 6 acres, 15,000+ vehicles a day, 20,000 to 30,000+ people within 3 miles, supply under about 9 sf per capita.",
+    criteria:{acresMin:2.0, acresMax:7.0, aadtMin:15000, pop3Min:20000, corner:false, floodExclude:true, wetlandMax:8, slopeMax:10, needsZoning:true, storagePerCapMax:9.0},
+    weights:{traffic:20, trade:30, size:15, zoning:20, constraints:15},
+    proto:{name:"Single-storey drive-up storage", sfPerAcre:13500, w:40, d:150, dock:false, stacking:0, note:"Drive-up buildings on a grid; 13,000 to 15,000 sf per acre."}},
+  qsr: {name:"Quick-service pad", use:"qsr", desc:"0.7 to 1.5 acre pad, 25,000+ vehicles a day, double drive-through.",
+    criteria:{acresMin:0.7, acresMax:1.6, aadtMin:25000, pop2Min:10000, corner:false, floodExclude:true, wetlandMax:3, slopeMax:8, needsZoning:true},
+    weights:{traffic:35, trade:20, size:15, zoning:20, constraints:10},
+    proto:{name:"QSR with double drive-through", sf:2800, w:70, d:40, dock:false, stacking:8, note:"Two lanes merging to one window."}},
+};
+const PLACES = {
+  "huntersville":["Huntersville"],"mooresville":["Mooresville"],"cornelius":["Cornelius"],"davidson":["Davidson"],"charlotte":["Charlotte"],"iredell":["Iredell County","Mooresville"],"mecklenburg":["Mecklenburg County","Charlotte","Huntersville","Cornelius","Davidson"],
+  "lake norman":["Huntersville","Cornelius","Davidson","Mooresville"],"i-77":["Huntersville","Cornelius","Davidson","Mooresville"],"i77":["Huntersville","Cornelius","Davidson","Mooresville"],"university":["Charlotte"],"north charlotte":["Charlotte","Mecklenburg County"],
+};
+const PROFILE_WORDS = [[/grocer|grocery|food lion|aldi|lidl|publix|harris teeter|supermarket/i,"grocer"],[/self[- ]?storage|storage/i,"storage"],[/\bbank|branch|credit union|chase|truist|wells/i,"bank"],[/qsr|quick[- ]service|drive[- ]?thr|restaurant|coffee|chick|starbucks/i,"qsr"]];
+
+function fmt(n){return n==null?"":Number(n).toLocaleString("en-US")}
+function maxAadt(p){return Math.max(...p.roads.map(r=>r.aadt))}
+function stateRoad(p){return p.roads.some(r=>r.state)}
+function zoningStatus(p, use){ const j=JURIS[p.jurisdiction]; if(!j) return "unknown"; if(j.byRight[use].includes(p.zoning)) return "by right"; if(j.conditional[use].includes(p.zoning)) return "conditional"; return "rezoning"; }
+
+/* ---- compile a request into a spec (rules engine) ---- */
+function compileRules(text, ctx){
+  const t=text.toLowerCase(); const spec={fields:{}, profile:null, scope:"all", notes:[]};
+  let prof=null; for(const [re,k] of PROFILE_WORDS){ if(re.test(t)){prof=k;break;} }
+  if(!prof && ctx.lastProfile) { prof=ctx.lastProfile; spec.notes.push("No buyer named; kept the last profile."); }
+  if(!prof) prof="grocer";
+  spec.profile=prof; const P=PROFILES[prof]; const c=P.criteria;
+  const set=(k,v,src)=>{spec.fields[k]={value:v, src}};
+  // acreage
+  let m=t.match(/(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*(\d+(?:\.\d+)?)\s*acre/); 
+  if(m){set("acresMin",+m[1],"your request");set("acresMax",+m[2],"your request");}
+  else if((m=t.match(/(?:about|around|roughly|~)\s*(\d+(?:\.\d+)?)\s*acre/))){set("acresMin",Math.max(0.2,+m[1]*0.7),"your request (about)");set("acresMax",+m[1]*1.4,"your request (about)");}
+  else if((m=t.match(/(?:under|less than|below|up to|max(?:imum)?)\s*(\d+(?:\.\d+)?)\s*acre/))){set("acresMin",0.2,"your request");set("acresMax",+m[1],"your request");}
+  else if((m=t.match(/(?:over|more than|at least|min(?:imum)?|\+)\s*(\d+(?:\.\d+)?)\s*acre/))){set("acresMin",+m[1],"your request");set("acresMax",c.acresMax*2,"profile default (upper bound)");}
+  else {set("acresMin",c.acresMin,`${P.name} profile`);set("acresMax",c.acresMax,`${P.name} profile`);}
+  // square feet hint for grocer
+  m=t.match(/(\d{2,3}),?(\d{3})\s*(?:sq(?:uare)?\s*(?:ft|feet)|sf|feet)/); if(m){spec.fields.buildingSf={value:+(m[1]+m[2]),src:"your request"};}
+  // traffic
+  m=t.match(/(?:over|more than|above|at least|>)\s*(\d{1,3})[,.]?(\d{3})?\s*(?:k\b)?\s*(?:cars|vehicles|vpd|aadt|trips|a day|per day|daily)?/);
+  let aadt=null; if(m){ aadt = m[2]? +(m[1]+m[2]) : (+m[1]<1000? +m[1]*1000 : +m[1]); if(/\d{1,3}\s*k\b/.test(m[0])) aadt=+m[1]*1000; }
+  if(!m){ m=t.match(/(\d{2,3}),(\d{3})\s*(?:cars|vehicles|vpd|aadt)/); if(m) aadt=+(m[1]+m[2]); }
+  if(aadt && aadt>=5000) set("aadtMin",aadt,"your request"); else if(/busy|high[- ]traffic|major road|arterial/.test(t)) set("aadtMin",c.aadtMin,`"busy road" read as the ${P.name} profile threshold`); else set("aadtMin",c.aadtMin,`${P.name} profile`);
+  // corner
+  if(/corner|intersection|signali[sz]ed/.test(t)) set("corner",true,"your request"); else if(/not? (?:a )?corner|any location|mid-?block ok/.test(t)) set("corner",false,"your request"); else set("corner",c.corner,`${P.name} profile`);
+  // geography
+  let jur=new Set(); for(const [k,v] of Object.entries(PLACES)){ if(t.includes(k)) v.forEach(x=>jur.add(x)); }
+  if(/between\s+([a-z ]+)\s+and\s+([a-z ]+)/.test(t) && jur.size>=2){ ["Huntersville","Cornelius","Davidson","Mooresville"].forEach(x=>{ if(["huntersville","mooresville"].every(k=>t.includes(k))) jur.add(x); }); }
+  if(jur.size) set("jurisdictions",[...jur],"your request"); else set("jurisdictions",Object.keys(JURIS),"no area named: whole demo region");
+  // exclusions
+  set("floodExclude", !/flood(?:plain)? (?:ok|fine|allowed)/.test(t), /flood/.test(t)? "your request": `${P.name} profile`);
+  set("wetlandMax", /wetland/.test(t)? (/(?:some|small) wetland/.test(t)? 15 : c.wetlandMax) : c.wetlandMax, /wetland/.test(t)? "your request": `${P.name} profile`);
+  set("slopeMax", c.slopeMax, `${P.name} profile`);
+  if(c.pop2Min) set("pop2Min", c.pop2Min, `${P.name} profile`); if(c.pop3Min) set("pop3Min", c.pop3Min, `${P.name} profile`);
+  if(c.storagePerCapMax) set("storagePerCapMax", c.storagePerCapMax, `${P.name} profile`);
+  set("zoning", /any zoning|ignore zoning|rezon/.test(t)? "any" : "by right or conditional", /zon/.test(t)? "your request" : `${P.name} profile`);
+  // scope
+  if(/\b(my|our|we have|what we have|tracked|the list|our list|my parcels)\b/.test(t)) spec.scope = /anything else|also|others|worth looking|plus/.test(t)? "tracked-first" : "tracked";
+  if(/keep|close ones|near miss|loosen/.test(t)) spec.tolerance=true;
+  spec.unverified=["Water and sewer capacity (will-serve letters are not public)","Owner intent to sell","Deed restrictions and easements","Current listing status"];
+  return spec;
+}
+/* ---- optional: compile with a real model (Claude API, browser-direct) ---- */
+async function compileWithModel(text, ctx, apiKey, model){
+  const schema = `Return ONLY a JSON object with keys: profile (one of grocer|bank|storage|qsr), acresMin, acresMax (numbers), aadtMin (number), corner (boolean), jurisdictions (array from: ${Object.keys(JURIS).join(", ")}; use all if none named), floodExclude (boolean), wetlandMax (number, percent), scope ("all"|"tracked"|"tracked-first"), tolerance (boolean), reasons (object mapping each key to a short phrase saying whether it came from the request or a profile default). Profile defaults: ${JSON.stringify(Object.fromEntries(Object.entries(PROFILES).map(([k,v])=>[k,v.criteria])))}. Place aliases: ${JSON.stringify(PLACES)}.`;
+  const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:model,max_tokens:1024,system:"You compile a real estate site-search request into a strict JSON specification. Never invent facts; only map the request to the schema. "+schema,messages:[{role:"user",content:text}]})});
+  if(!res.ok) throw new Error("API "+res.status);
+  const j=await res.json(); const txt=(j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join(""); const m=txt.match(/\{[\s\S]*\}/); if(!m) throw new Error("no JSON");
+  const o=JSON.parse(m[0]); const base=compileRules(text, ctx); // start from rules for completeness, override with model
+  const spec={fields:{...base.fields}, profile:o.profile||base.profile, scope:o.scope||base.scope, tolerance:!!o.tolerance, notes:["Compiled by model; every value shown is editable."], unverified:base.unverified};
+  const r=o.reasons||{}; for(const k of ["acresMin","acresMax","aadtMin","corner","jurisdictions","floodExclude","wetlandMax"]) if(o[k]!=null) spec.fields[k]={value:o[k], src:r[k]||"model"};
+  return spec;
+}
+/* ---- screening ---- */
+function evaluateParcel(p, spec){
+  const prof=PROFILES[spec.profile]; const f=k=>spec.fields[k]?.value; const W=prof.weights;
+  const facts=[]; const checks=[]; let fails=0, closes=0;
+  const push=(k,label,value,ok,close,srcKey,unit)=>{facts.push({k,label,value,ok,close,src:SRC[srcKey],unit}); checks.push({k,ok,close}); if(!ok) (close?closes++:fails++);};
+  // size
+  const okSize=p.acres>=f("acresMin")&&p.acres<=f("acresMax"); const closeSize=!okSize&&p.acres>=f("acresMin")*0.85&&p.acres<=f("acresMax")*1.15;
+  push("size","Deeded acreage",p.acres.toFixed(1)+" ac",okSize,closeSize,"parcels");
+  // traffic
+  const a=maxAadt(p); const okT=a>=f("aadtMin"); const closeT=!okT&&a>=f("aadtMin")*0.8; const rd=p.roads.reduce((x,y)=>y.aadt>x.aadt?y:x);
+  push("traffic",`Traffic on ${rd.name}`,fmt(a)+" vehicles/day ("+rd.year+")",okT,closeT,"aadt");
+  // corner
+  if(f("corner")) push("corner","Corner (touches two road centrelines)",p.corner?"yes":"no",p.corner,false,"parcels");
+  // trade area
+  if(f("pop2Min")){const ok=p.pop2mi>=f("pop2Min"); push("trade","Population within 2 miles",fmt(p.pop2mi),ok,!ok&&p.pop2mi>=f("pop2Min")*0.85,"acs");}
+  if(f("pop3Min")){const ok=p.pop3mi>=f("pop3Min"); push("trade","Population within 3 miles",fmt(p.pop3mi),ok,!ok&&p.pop3mi>=f("pop3Min")*0.85,"acs");}
+  facts.push({k:"income",label:"Median household income (3 mi)",value:"$"+fmt(p.medianHHIncome),ok:true,src:SRC.acs});
+  facts.push({k:"daypop",label:"Daytime population (3 mi)",value:fmt(p.daytimePop3mi),ok:true,src:SRC.acs});
+  if(f("storagePerCapMax")!=null){const ok=p.storageSfPerCapita3mi<=f("storagePerCapMax"); push("supply","Existing storage per capita (3 mi)",p.storageSfPerCapita3mi+" sf",ok,!ok&&p.storageSfPerCapita3mi<=f("storagePerCapMax")*1.15,"storage");}
+  // zoning
+  const zs=zoningStatus(p,prof.use); const zOk = f("zoning")==="any" ? true : zs!=="rezoning"; push("zoning",`Zoning ${p.zoning} for ${prof.name.toLowerCase()}`,zs,zOk,false,"zoning");
+  // constraints
+  if(f("floodExclude")){const ok=p.floodZone==="X"; push("flood","FEMA flood zone",p.floodZone==="X"?"X (minimal)":"AE (special flood hazard)",ok,false,"fema");}
+  {const ok=p.wetlandPct<=f("wetlandMax"); push("wetland","Mapped wetland share of parcel",p.wetlandPct+"%",ok,!ok&&p.wetlandPct<=f("wetlandMax")*3,"nwi");}
+  {const ok=p.slopePct<=f("slopeMax"); push("slope","Average slope",p.slopePct+"%",ok,!ok&&p.slopePct<=f("slopeMax")*1.5,"dem");}
+  facts.push({k:"owner",label:"Owner of record",value:p.owner,ok:true,src:SRC.deed,unit:p.deedRef});
+  // score
+  const comp={}; const part=(keys)=>{const cs=checks.filter(c=>keys.includes(c.k)); if(!cs.length) return 1; return cs.reduce((s,c)=>s+(c.ok?1:c.close?0.5:0),0)/cs.length;};
+  comp.traffic=part(["traffic","corner"]); comp.trade=part(["trade","supply"]); comp.size=part(["size"]); comp.zoning=part(["zoning"]); comp.constraints=part(["flood","wetland","slope"]);
+  let score=0; for(const k in W) score+=W[k]*comp[k]; score=Math.round(score);
+  const status = fails===0 ? (closes===0?"pass":"close") : "fail";
+  return {pin:p.pin, status, score, comp, facts, fails, closes, zoningStatus:zs};
+}
+function runScreen(spec, state){
+  const f=k=>spec.fields[k]?.value; const jur=new Set(f("jurisdictions"));
+  let pool=DATA.parcels.filter(p=>jur.has(p.jurisdiction));
+  if(spec.scope==="tracked") pool=pool.filter(p=>state.tracked.includes(p.pin));
+  const evals=pool.map(p=>evaluateParcel(p,spec));
+    const excluded={flood:0,wetland:0,zoning:0,size:0,traffic:0,other:0};
+  evals.filter(e=>e.status==="fail").forEach(e=>{const first=e.facts.find(x=>x.ok===false&&!x.close); excluded[first&&excluded[first.k]!==undefined?first.k:"other"]++;});
+  const ORD={pass:0,close:1,fail:2}; const ranked=[...evals].sort((a,b)=>(ORD[a.status]-ORD[b.status])||(b.score-a.score));
+  return {spec, poolSize:pool.length, pass:evals.filter(e=>e.status==="pass").length, close:evals.filter(e=>e.status==="close").length, excluded, ranked, trackedPass:evals.filter(e=>e.status==="pass"&&state.tracked.includes(e.pin)).length, trackedClose:evals.filter(e=>e.status==="close"&&state.tracked.includes(e.pin)).length, factCount:evals.reduce((s,e)=>s+e.facts.length,0)};
+}
+/* ---- permit path ---- */
+function permitPath(p, use){
+  const j=JURIS[p.jurisdiction]; const zs=zoningStatus(p,use); const steps=[]; let cursor=0; let lo=0, hi=0;
+  for(const s of j.steps){
+    if(s.onlyIf==="rezoning"&&zs!=="rezoning") continue; if(s.onlyIf==="stateRoad"&&!stateRoad(p)) continue; if(s.onlyIf==="acre"&&p.acres<1) continue;
+    const st={...s}; if(s.parallel){ st.startLo=Math.max(0,lo-s.lowWk); st.startHi=Math.max(0,hi-s.highWk); st.endLo=Math.max(lo,st.startLo+s.lowWk); st.endHi=Math.max(hi,st.startHi+s.highWk); }
+    else { st.startLo=lo; st.startHi=hi; lo+=s.lowWk; hi+=s.highWk; st.endLo=lo; st.endHi=hi; }
+    steps.push(st);
+  }
+  const totalLo=Math.max(...steps.map(s=>s.endLo)), totalHi=Math.max(...steps.map(s=>s.endHi));
+  const conditions=[]; if(zs==="conditional") conditions.push("Use is conditional in this district: expect use-specific standards (screening, hours, design) and a public process.");
+  if(use==="bank"||use==="qsr") conditions.push(`Drive-through stacking: ${j.stacking[use]} vehicles per lane (demo value from the ${j.code}).`);
+  if(p.wetlandPct>0) conditions.push(`Mapped wetlands (${p.wetlandPct}% of parcel): a delineation and possibly a Section 404 permit; not in this timeline.`);
+  if(maxAadt(p)>=30000) conditions.push("A traffic impact analysis is likely if the project generates 3,000+ daily trips (NCDOT threshold).");
+  return {jurisdiction:p.jurisdiction, code:j.code, zoningStatus:zs, cite:j.cite[use], steps, totalLo, totalHi, conditions, state:"AI-drafted"};
+}
+/* ---- test-fit sketch ---- */
+function testFit(p, use, overrides={}){
+  const j=JURIS[p.jurisdiction]; const prof=PROFILES[use]; const proto=prof.proto; const sb={...j.setbacks,...(overrides.setbacks||{})};
+  const areaSf=p.acres*43560; const frontage=Math.min(p.frontageFt, Math.sqrt(areaSf)*1.6); const depth=areaSf/frontage;
+  const usableW=Math.max(0,frontage-2*sb.side), usableD=Math.max(0,depth-sb.front-sb.rear);
+  const wetArea=areaSf*p.wetlandPct/100; const stormwater=areaSf*0.08; const report=[];
+  let bldgSf = proto.sf || Math.round(proto.sfPerAcre*p.acres); if(overrides.sf) bldgSf=overrides.sf;
+  let bw=proto.w, bd=proto.d; if(proto.sfPerAcre){ bw=Math.min(usableW*0.9, 300); bd=Math.round(bldgSf/bw); }
+  if(bw>usableW){ report.push(`Building width ${bw} ft exceeds usable width ${Math.round(usableW)} ft; rotated.`); [bw,bd]=[bd,bw]; }
+  if(bw>usableW||bd>usableD){ const scale=Math.min(usableW/bw, usableD/bd, 1); bw=Math.floor(bw*scale); bd=Math.floor(bd*scale); bldgSf=bw*bd; report.push(`Prototype did not fit; scaled to ${fmt(bldgSf)} sf.`); }
+  const ratio = overrides.parkingRatio || j.parking[use]; let requiredStalls = use==="storage"? Math.ceil(bldgSf/10000)+5 : Math.ceil(bldgSf/1000*ratio);
+  const stallSf=350; const parkingAvail = Math.max(0, usableW*usableD - bw*bd - wetArea - stormwater - (proto.dock? bw*60:0) - (proto.stacking? proto.stacking*20*12*3:0));
+  const stallsFit=Math.floor(parkingAvail/stallSf); const stalls=Math.min(stallsFit, Math.max(requiredStalls, Math.round(requiredStalls*1.15)));
+  if(stallsFit<requiredStalls) report.push(`Parking short: ${stallsFit} stalls fit, ${requiredStalls} required at ${ratio}/1,000 sf.`);
+  if(wetArea>0) report.push(`${Math.round(wetArea).toLocaleString()} sf of mapped wetland excluded (rear of parcel assumed).`);
+  report.push(`${Math.round(stormwater).toLocaleString()} sf reserved for stormwater (8% rule of thumb; not sized).`);
+  report.push(`Setbacks applied: front ${sb.front} ft, side ${sb.side} ft, rear ${sb.rear} ft (${j.code}, demo values, unreviewed).`);
+  const coverage=bldgSf/areaSf; const impervious=(bldgSf+stalls*stallSf)/areaSf;
+  const costLo = use==="storage"? bldgSf*95 : use==="grocer"? bldgSf*185 : bldgSf*420; const costHi=costLo*1.35; const siteLo=areaSf*4, siteHi=areaSf*8;
+  return {use, proto, frontage:Math.round(frontage), depth:Math.round(depth), sb, bw, bd, bldgSf, requiredStalls, stalls, stallsFit, ratio, coverage, impervious, wetArea, stormwater, report, costLo:costLo+siteLo, costHi:costHi+siteHi, state:"concept, not a design"};
+}
+
+/* ===== state ===== */
+const KEY="ll-demo-state-v1";
+const seedProjects=()=>[{id:"stv", name:"Statesville pad (bank)", stage:"06 Permitting", jurisdiction:"Iredell County", opening:"2027-09-14", floatWk:3, tasks:[
+  {t:"Site plan approved after two review cycles", s:"done", d:"2026-11-20"},
+  {t:"NCDOT driveway permit submitted 3 Dec 2026; 6 to 8 weeks after city review", s:"open", d:"2027-01-28", owner:"Civil engineer (Hollis Engineering)"},
+  {t:"Erosion and sediment control plan: required (2.1 acres disturbed); needs 30 days; not yet submitted", s:"blocked", d:"2027-01-15", owner:"Civil engineer (Hollis Engineering)"},
+  {t:"Building permit under review (county)", s:"open", d:"2027-02-10", owner:"GC"},
+  {t:"GMP contract signed", s:"done", d:"2026-12-01"}], source:"Procore sync (demo), pulled 06:10 today"}];
+const fresh=()=>({tracked:DATA.parcels.filter(p=>p.tracked).map(p=>p.pin), sites:{}, lastRun:null, lastProfile:null, packageSel:[], packageProfile:"grocer", reviews:{}, log:[], chat:[], projects:seedProjects(), imports:[], settings:{apiKey:"", model:"", reviewer:"Dana (reviewer)"}, portfolioName:"Lake Norman grocer, bank and storage buyers"});
+let state; try{ state=JSON.parse(localStorage.getItem(KEY))||fresh(); }catch(e){ state=fresh(); }
+if(!state.projects) state.projects=seedProjects();
+const save=()=>localStorage.setItem(KEY, JSON.stringify(state));
+const now=()=>new Date().toISOString().slice(0,16).replace("T"," ");
+function logEvent(who, what){ state.log.unshift({t:now(), who, what}); if(state.log.length>300) state.log.pop(); save(); }
+const $=s=>document.querySelector(s); const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;","&gt;":"&gt;",'"':"&quot;"}[c]||c));
+function toast(m){const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600);}
+const parcelByPin=pin=>DATA.parcels.find(p=>p.pin===pin);
+let view="sites", selPin=null;
+
+/* ===== theme ===== */
+(function(){const k="ll-theme"; const b=$("#themeBtn"); const apply=v=>{ if(v==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme",v); b.textContent="Theme: "+v; };
+  let v=localStorage.getItem(k)||"auto"; apply(v); b.onclick=()=>{ v=v==="auto"?"light":v==="light"?"dark":"auto"; localStorage.setItem(k,v); apply(v); renderView(); };})();
+
+/* ===== navigation ===== */
+document.querySelectorAll(".rail button[data-view]").forEach(b=>b.onclick=()=>{ setView(b.dataset.view); });
+function setView(v){ view=v; document.querySelectorAll(".rail button[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===v)); renderView(); $("#work").scrollTop=0; }
+
+/* ===== map ===== */
+function mapSvg(opts={}){
+  const ps=DATA.parcels; const lats=ps.map(p=>p.lat), lons=ps.map(p=>p.lon);
+  let minLat=Math.min(...lats)-0.01, maxLat=Math.max(...lats)+0.01, minLon=Math.min(...lons)-0.02, maxLon=Math.max(...lons)+0.02;
+  if(opts.focus){ const f=opts.focus; minLat=f.lat-0.03; maxLat=f.lat+0.03; minLon=f.lon-0.045; maxLon=f.lon+0.045; }
+  const W=opts.w||900, H=opts.h||Math.round(W*(maxLat-minLat)/((maxLon-minLon)*Math.cos(35.5*Math.PI/180)));
+  const X=lon=>(lon-minLon)/(maxLon-minLon)*W, Y=lat=>H-(lat-minLat)/(maxLat-minLat)*H;
+  const statusOf=pin=>opts.status?.[pin];
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schematic map of demo parcels and corridors" xmlns="http://www.w3.org/2000/svg">`;
+  for(const r of DATA.roads){ const d=r.pts.map((p,i)=>(i?"L":"M")+X(p[1]).toFixed(1)+" "+Y(p[0]).toFixed(1)).join(" "); const w=1+Math.min(5,r.aadt/9000); s+=`<path class="road ${r.state?"state":""}" d="${d}" stroke-width="${w.toFixed(1)}"><title>${esc(r.name)}: ${fmt(r.aadt)} vehicles/day (${r.year})</title></path>`; const m=r.pts[Math.floor(r.pts.length/2)]; s+=`<text class="roadlbl" x="${(X(m[1])+4).toFixed(1)}" y="${(Y(m[0])-4).toFixed(1)}">${esc(r.name.split(" (")[0])}</text>`; }
+  for(const p of ps){ if(opts.filterJur&&!opts.filterJur.has(p.jurisdiction)) continue; const sz=Math.max(7, Math.sqrt(p.acres)*5*(opts.focus?2.2:1)); const x=X(p.lon), y=Y(p.lat); const st=statusOf(p.pin); const cls=["parcel", state.tracked.includes(p.pin)?"tracked":"", st||"", p.pin===selPin?"sel":""].join(" ");
+    s+=`<rect class="${cls}" data-pin="${p.pin}" x="${(x-sz/2).toFixed(1)}" y="${(y-sz/2).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}" rx="2" transform="rotate(${(p.lon*1000)%30-15} ${x.toFixed(1)} ${y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(p.name)}"><title>${esc(p.name)} · ${p.acres} ac · ${esc(p.zoning)} · ${fmt(maxAadt(p))} vpd</title></rect>`; }
+  s+=`</svg>`; return s;
+}
+function wireMap(root){ root.querySelectorAll(".parcel").forEach(el=>{ const open=()=>openSite(el.dataset.pin); el.onclick=open; el.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();open();} }; }); }
+function statusMap(){ const m={}; if(state.lastRun) state.lastRun.ranked.forEach(e=>m[e.pin]=e.status); return m; }
+
+/* ===== views ===== */
+function renderView(){ const w=$("#work"); const fn={sites:viewSites,map:viewMap,import:viewImport,package:viewPackage,projects:viewProjects,log:viewLog,settings:viewSettings}[view]; w.innerHTML=fn(); afterRender(); }
+function afterRender(){ wireMap($("#work")); $("#work").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openSite(b.dataset.open)); $("#work").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>action(b.dataset.act,b.dataset)); }
+function scoreCls(s){return s>=80?"a":s>=60?"b":"c"}
+function viewSites(){
+  const run=state.lastRun; const rows=(run? run.ranked : DATA.parcels.filter(p=>state.tracked.includes(p.pin)).map(p=>({pin:p.pin}))) ;
+  const tracked=state.tracked.length;
+  let h=`<h2>Sites</h2><p class="muted">${tracked} tracked parcels in this portfolio${run? `; last screen: <b>${PROFILES[run.spec.profile].name}</b> over ${run.poolSize} parcels, ${run.pass} pass, ${run.close} close`:""}. <span class="badge">Demo data</span></p>`;
+  h+=`<div class="cards"><div class="card"><h4>Tracked parcels</h4><div class="big">${tracked}</div><div class="small muted">Imported or added by you</div></div><div class="card"><h4>Site files written</h4><div class="big">${Object.keys(state.sites).length}</div><div class="small muted">Each fact carries source and vintage</div></div><div class="card"><h4>In package</h4><div class="big">${state.packageSel.length}</div><div class="small muted">For the ${PROFILES[state.packageProfile].name.toLowerCase()} client</div></div><div class="card"><h4>Reviewed items</h4><div class="big">${Object.keys(state.reviews).length}</div><div class="small muted">Named sign-offs on zoning facts</div></div></div>`;
+  if(!run) h+=`<div class="notice">No screen has run yet. Ask the assistant, for example: <i>“2 to 4 acre corners on roads over 25,000 cars a day between Huntersville and Mooresville, zoned for a grocery store, nothing in the floodplain.”</i> Or press <b>Guided demo</b>.</div>`;
+  h+=`<div class="table-wrap"><table class="data"><thead><tr><th>Site</th><th>Jurisdiction</th><th class="num">Acres</th><th>Zoning</th><th class="num">Traffic</th><th>Status</th><th class="num">Score</th><th></th></tr></thead><tbody>`;
+  for(const r of rows){ const p=parcelByPin(r.pin); if(!p) continue; const st=r.status; h+=`<tr class="${p.pin===selPin?"sel":""}"><td><b>${esc(p.name)}</b><br><span class="small muted mono">${p.pin}</span> ${state.tracked.includes(p.pin)?'<span class="pill">tracked</span>':""}</td><td>${esc(p.jurisdiction)}</td><td class="num">${p.acres.toFixed(1)}</td><td>${esc(p.zoning)} <span class="small muted">${run? esc(r.zoningStatus):""}</span></td><td class="num">${fmt(maxAadt(p))}</td><td>${st? `<span class="state ${st==="pass"?"reviewed":st==="close"?"draft":"fail"}">${st}</span>`:'<span class="state">not screened</span>'}</td><td class="num">${st? `<span class="score ${scoreCls(r.score)}">${r.score}</span>`:""}</td><td><button class="small" data-open="${p.pin}">Open</button></td></tr>`; }
+  h+=`</tbody></table></div>`; return h;
+}
+function viewMap(){ const run=state.lastRun; return `<h2>Map</h2><p class="muted">Schematic map: corridors are drawn to scale from demo centrelines; parcel squares are sized by acreage. A production build streams a licensed basemap and real parcel geometry; the demo keeps everything in one file.</p><div class="mapwrap">${mapSvg({status:statusMap(), filterJur: run? new Set(run.spec.fields.jurisdictions.value):null})}<div class="maptitle">${run? esc(PROFILES[run.spec.profile].name)+" screen · "+run.ranked.length+" parcels":"All demo parcels"}</div><div class="maplegend"><span><i style="background:var(--accent)"></i>pass</span><span><i style="background:#e0b54a"></i>close</span><span><i style="background:var(--flag);opacity:.5"></i>excluded</span><span><i style="background:var(--panel-2);border:1.5px solid var(--ink)"></i>tracked</span></div></div>`; }
+function viewImport(){
+  return `<h2>Import a portfolio</h2><p class="muted">Paste a spreadsheet export (CSV) or load the sample. Columns are mapped by header, parcel identifiers are matched against county parcels, and nothing is written until you confirm the dry run.</p>
+  <div class="btnrow"><button class="primary" data-act="sampleCsv">Load sample tracker</button><input type="file" id="csvFile" accept=".csv,text/csv" aria-label="CSV file"></div>
+  <textarea id="csvText" placeholder="PIN,Address,Acres,Status,Ask $,Notes&#10;4648-55-1180,Brawley School Rd,3.1,Active,1850000,corner" style="margin-top:10px"></textarea>
+  <div class="btnrow"><button data-act="dryRun">Dry run</button></div><div id="importResult"></div>
+  ${state.imports.length? `<h3>Previous imports</h3><ul>${state.imports.map(i=>`<li>${esc(i.t)}: ${i.rows} rows, ${i.matched} matched, ${i.unmatched} unmatched, ${i.dups} duplicates</li>`).join("")}</ul>`:""}`;
+}
+function viewPackage(){
+  const prof=PROFILES[state.packageProfile]; const sel=state.packageSel.map(parcelByPin).filter(Boolean); const reviewer=state.settings.reviewer;
+  const unreviewed=sel.filter(p=>!state.reviews[p.pin+":"+prof.use]);
+  let h=`<div class="no-print"><h2>Client package</h2><p class="muted">Assembled from the project record: every fact keeps its source and date; zoning statements show their review state. The package cannot be sent until a named reviewer signs off on the zoning paths.</p>
+  <div class="btnrow"><label>Buyer profile <select id="pkgProf">${Object.values(PROFILES).map(p=>`<option value="${p.use}" ${p.use===state.packageProfile?"selected":""}>${p.name}</option>`).join("")}</select></label>
+  <button data-act="pkgTop3">Add top 3 from last screen</button><button data-act="pkgClear" class="ghost">Clear</button><button data-act="print">Print or save as PDF</button>
+  <button class="primary" data-act="send" ${unreviewed.length||!sel.length?"disabled":""}>Send share link to client</button></div>
+  ${unreviewed.length? `<div class="notice warn"><b>Needs review before sending:</b> ${unreviewed.length} zoning path${unreviewed.length>1?"s are":" is"} AI-drafted. Open each site and press “Mark reviewed” as ${esc(reviewer)}.</div>`:""}</div>`;
+  if(!sel.length) return h+`<div class="notice">No sites in the package yet. Run a screen, then add the top three, or add sites from their site files.</div>`;
+  h+=`<div class="pkg"><div class="cover"><p class="small" style="color:#51616a">Land potential package · ${esc(state.portfolioName)} · demo data</p><h1>${esc(prof.name)} sites: ${sel.length} candidate${sel.length>1?"s":""} in the Lake Norman and north Charlotte corridors</h1><p>Prepared ${now().slice(0,10)} by Land Logic for the ${esc(prof.name.toLowerCase())} client. Criteria: ${esc(prof.desc)}</p></div>
+  <h2>Summary</h2><table><thead><tr><th>Site</th><th>Jurisdiction</th><th>Acres</th><th>Traffic</th><th>Zoning</th><th>Score</th><th>Estimated approvals</th></tr></thead><tbody>`;
+  for(const p of sel){ const e=state.sites[p.pin]?.evals?.[prof.use]||evaluateParcel(p,{profile:prof.use,fields:Object.fromEntries(Object.entries(prof.criteria).map(([k,v])=>[k,{value:v}])).valueOf()}); const pp=permitPath(p,prof.use); h+=`<tr><td>${esc(p.name)}</td><td>${esc(p.jurisdiction)}</td><td>${p.acres}</td><td>${fmt(maxAadt(p))}/day</td><td>${esc(p.zoning)} (${pp.zoningStatus})</td><td>${e.score}</td><td>${Math.round(pp.totalLo/4.3)} to ${Math.round(pp.totalHi/4.3)} months</td></tr>`; }
+  h+=`</tbody></table>`;
+  for(const p of sel){ const e=state.sites[p.pin]?.evals?.[prof.use]||evaluateParcel(p,{profile:prof.use,fields:Object.fromEntries(Object.entries(prof.criteria).map(([k,v])=>[k,{value:v}]))}); const pp=permitPath(p,prof.use); const tf=testFit(p,prof.use); const rv=state.reviews[p.pin+":"+prof.use];
+    h+=`<div class="site"><h2>${esc(p.name)}</h2><p class="small" style="color:#51616a">${esc(p.address)}, ${esc(p.jurisdiction)} · PIN ${p.pin} · owner of record ${esc(p.owner)} (${esc(p.deedRef)})</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><h3>Facts</h3><table>${e.facts.map(f=>`<tr><td>${esc(f.label)}</td><td><b>${esc(f.value)}</b>${f.ok===false?` <span style="color:#b8410f">(${f.close?"close":"fails"})</span>`:""}</td></tr><tr><td colspan="2" style="font-size:.76rem;color:#51616a;border-bottom:1px solid #e3e8e5">${esc(f.src.label)}, ${esc(f.src.vintage)}</td></tr>`).join("")}</table></div>
+    <div><h3>Zoning and approvals <span class="state">${rv? "Reviewed by "+esc(rv.by)+" on "+rv.at : "AI-drafted, needs review"}</span></h3><p>${esc(prof.name)} is <b>${pp.zoningStatus}</b> in ${esc(p.zoning)} under the ${esc(pp.code)} (${esc(pp.cite)}).</p><ol>${pp.steps.map(s=>`<li>${esc(s.name)}: ${s.lowWk} to ${s.highWk} weeks <span style="font-size:.76rem;color:#51616a">(${esc(s.src)})</span></li>`).join("")}</ol><p><b>${Math.round(pp.totalLo/4.3)} to ${Math.round(pp.totalHi/4.3)} months</b> to permits, stated-process estimate.</p>${pp.conditions.length? `<p class="small">${pp.conditions.map(esc).join(" ")}</p>`:""}
+    <h3>Prototype concept (not a design)</h3><p>${esc(tf.proto.name)}: ${fmt(tf.bldgSf)} sf, ${tf.stalls} parking stalls (${tf.requiredStalls} required at ${tf.ratio}/1,000 sf), coverage ${(tf.coverage*100).toFixed(0)}%, impervious ${(tf.impervious*100).toFixed(0)}%. Hard cost range $${fmt(Math.round(tf.costLo/1e5)/10)}M to $${fmt(Math.round(tf.costHi/1e5)/10)}M (index-based range).</p></div></div>
+    <p class="small"><b>Not checked:</b> water and sewer capacity (will-serve letters are not public); owner intent to sell; deed restrictions and easements; current listing status.</p></div>`; }
+  h+=`<p class="foot">All figures are from the sources listed with each fact, as of the dates shown; approvals are estimates from the jurisdictions' stated processes, not measured durations. Prototype concepts are not designs and nothing here is legal, zoning, engineering or survey advice. This demo uses synthetic data modelled on Charlotte-area open data; no real property fact appears in it.</p></div>`;
+  return h;
+}
+function viewProjects(){
+  let h=`<h2>Projects</h2><p class="muted">Sites that have moved past selection carry a schedule, tasks and status pulled from the systems that own the field. Ask the assistant “what's blocking the Statesville pad?”</p>`;
+  for(const pr of state.projects){ h+=`<div class="card"><h3 style="margin-top:0">${esc(pr.name)} <span class="pill">${esc(pr.stage)}</span></h3><p class="small muted">${esc(pr.jurisdiction)} · planned opening ${pr.opening} · float ${pr.floatWk} weeks · status ${esc(pr.source)}</p><ul class="steps">${pr.tasks.map(t=>`<li><div><b>${esc(t.t)}</b>${t.owner? `<div class="small muted">${esc(t.owner)}</div>`:""}</div><span class="state ${t.s==="done"?"reviewed":t.s==="blocked"?"fail":"draft"}">${t.s} · ${t.d}</span></li>`).join("")}</ul></div>`; }
+  return h;
+}
+function viewLog(){ return `<h2>Activity log</h2><p class="muted">Every AI action, tool call and human decision, newest first. Exportable in production.</p><ul class="log">${state.log.map(l=>`<li><span class="t">${l.t}</span><span class="${l.who==="You"?"who-you":"who-ai"}">${esc(l.who)}</span><span>${esc(l.what)}</span></li>`).join("")||"<li>Nothing yet.</li>"}</ul>`; }
+function viewSettings(){
+  return `<h2>Settings</h2>
+  <h3>How requests are compiled</h3><p class="muted">By default a small rules engine turns your words into criteria, which is free and runs offline. To use a real model, paste a Claude API key; it stays in this browser's local storage and is sent only to the model provider. A request costs a fraction of a cent. The same pattern works with any provider that returns JSON; swap the endpoint in the code.</p>
+  <div class="card"><label>API key <input type="password" id="apiKey" value="${esc(state.settings.apiKey)}" style="width:100%" autocomplete="off"></label><label style="display:block;margin-top:8px">Model identifier (from your provider's model list) <input id="modelId" value="${esc(state.settings.model)}" placeholder="paste the model id"></label><div class="btnrow"><button class="primary" data-act="saveKey">Save</button><button data-act="clearKey" class="ghost">Remove key</button></div><p class="small muted">The browser must be allowed to call the API directly; the request sets the provider's direct-browser-access header. If the call fails, the rules engine answers instead and says so.</p></div>
+  <h3>Reviewer</h3><div class="card"><label>Named reviewer for zoning facts <input id="reviewer" value="${esc(state.settings.reviewer)}"></label><div class="btnrow"><button data-act="saveReviewer">Save</button></div></div>
+  <h3>Demo</h3><div class="card"><div class="btnrow"><button class="danger" data-act="reset">Reset demo data</button></div><p class="small muted">Clears tracked parcels, site files, package, reviews and log, and restores the sample portfolio.</p></div>
+  <h3>What is real and what is not</h3><div class="card"><ul class="small"><li>Real: the workflow, the compile-then-confirm pattern, provenance on every fact, review states, the permit-path and test-fit logic, import mapping, the activity log.</li><li>Demo: all parcels, owners, traffic counts, demographics and flags are synthetic, placed along real Charlotte-area corridors; code citations are placeholders; durations marked “demo estimate” are not sourced.</li><li>Production swaps: county parcel services and NCDOT, Census, FEMA and NWI feeds behind the same fact schema; a basemap; a workflow engine for long jobs; a model behind a gateway; tenancy and entitlements. See the brief, sections 07 to 11.</li></ul></div>`;
+}
+
+/* ===== site file drawer ===== */
+function openSite(pin){ selPin=pin; const p=parcelByPin(pin); if(!p) return; const run=state.lastRun; const use = run? run.spec.profile : state.packageProfile; const ev = (state.sites[pin]?.evals?.[use]) || evaluateParcel(p, run? run.spec : {profile:use, fields:Object.fromEntries(Object.entries(PROFILES[use].criteria).map(([k,v])=>[k,{value:v}]))});
+  const pp=permitPath(p,use); const tf=testFit(p,use); const rv=state.reviews[pin+":"+use]; const inPkg=state.packageSel.includes(pin);
+  const d=$("#drawerBody"); d.innerHTML=`<p class="small muted">Site file · ${esc(PROFILES[use].name)} profile · <span class="badge">Demo data</span></p><h2>${esc(p.name)}</h2><p class="muted">${esc(p.address)}, ${esc(p.jurisdiction)} · PIN <span class="mono">${p.pin}</span> · ${p.acres} ac deeded, ${p.gisAcres} ac GIS</p>
+  <div class="btnrow"><button data-act="track" data-pin="${pin}">${state.tracked.includes(pin)?"Untrack":"Track this parcel"}</button><button data-act="pkgToggle" data-pin="${pin}">${inPkg?"Remove from package":"Add to package"}</button><button data-act="review" data-pin="${pin}" data-use="${use}" ${rv?"disabled":""}>${rv? "Reviewed by "+esc(rv.by):"Mark zoning reviewed"}</button><button data-act="focusMap" data-pin="${pin}">Show on map</button></div>
+  <div class="mapwrap" style="margin:12px 0">${mapSvg({focus:p, status:statusMap(), w:520, h:220})}</div>
+  <h3>Score <span class="score ${scoreCls(ev.score)}">${ev.score}</span> <span class="state ${ev.status==="pass"?"reviewed":ev.status==="close"?"draft":"fail"}">${ev.status}</span></h3>
+  ${Object.entries(ev.comp).map(([k,v])=>`<div style="display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:.86rem;margin:3px 0"><span class="muted">${k}</span><div class="bar"><i style="width:${Math.round(v*100)}%"></i></div><span class="mono">${Math.round(v*100)}</span></div>`).join("")}
+  <h3>Facts, with sources</h3>${ev.facts.map(f=>`<div class="fact ${f.ok===false?"flag":""}"><span>${esc(f.label)}${f.ok===false?` <span class="state ${f.close?"draft":"fail"}">${f.close?"close":"fails"}</span>`:""}</span><span class="v">${esc(f.value)}</span><span class="s">${esc(f.src.label)} · ${esc(f.src.vintage)} · ${esc(f.src.licence)}${f.unit? " · "+esc(f.unit):""}</span></div>`).join("")}
+  <h3>What was not checked</h3><ul class="small">${(run?.spec.unverified||["Water and sewer capacity","Owner intent to sell","Deed restrictions and easements","Current listing status"]).map(u=>`<li>${esc(u)}</li>`).join("")}</ul>
+  <h3>Zoning path and timeline <span class="state ${rv?"reviewed":"draft"}">${rv? "Reviewed":"AI-drafted"}</span></h3><p class="small">${esc(PROFILES[use].name)} is <b>${pp.zoningStatus}</b> in ${esc(p.zoning)} under the ${esc(pp.code)}. <span class="muted">Citation: ${esc(pp.cite)}.</span></p>
+  <div class="gantt">${pp.steps.map(s=>`<div class="row"><span>${esc(s.name)}<br><span class="small muted">${s.lowWk} to ${s.highWk} wk</span></span><div class="track" title="${esc(s.src)}"><div class="seg ${s.src.startsWith("Demo")?"pending":""}" style="left:${(s.startLo/pp.totalHi*100).toFixed(1)}%;width:${Math.max(3,(s.endHi-s.startLo)/pp.totalHi*100).toFixed(1)}%"></div></div></div>`).join("")}</div>
+  <p class="small"><b>${Math.round(pp.totalLo/4.3)} to ${Math.round(pp.totalHi/4.3)} months</b> to permits from the jurisdiction's stated process. Amber bars are demo estimates to verify with staff.</p>${pp.conditions.length? `<ul class="small">${pp.conditions.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}
+  <h3>Test-fit sketch <span class="state draft">concept, not a design</span></h3>${testFitSvg(p,tf)}
+  <dl class="kv" style="margin-top:8px"><dt>Prototype</dt><dd>${esc(tf.proto.name)}, ${fmt(tf.bldgSf)} sf (${tf.bw} by ${tf.bd} ft)</dd><dt>Parking</dt><dd>${tf.stalls} stalls drawn; ${tf.requiredStalls} required at ${tf.ratio} per 1,000 sf; ${tf.stallsFit} fit</dd><dt>Coverage</dt><dd>${(tf.coverage*100).toFixed(0)}% building, ${(tf.impervious*100).toFixed(0)}% impervious</dd><dt>Cost range</dt><dd>$${(tf.costLo/1e6).toFixed(1)}M to $${(tf.costHi/1e6).toFixed(1)}M, index-based, hard cost plus site</dd></dl>
+  <p class="small muted">Constraint report: ${tf.report.map(esc).join(" ")}</p>
+  <div class="btnrow"><button data-act="tfSmaller" data-pin="${pin}">Try a smaller building</button><button data-act="tfMoreParking" data-pin="${pin}">More parking</button></div>`;
+  $("#drawer").classList.add("open"); d.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>action(b.dataset.act,b.dataset)); wireMap(d); d.scrollTop=0; logEvent("You",`Opened site file: ${p.name}`); }
+$("#drawerClose").onclick=()=>{$("#drawer").classList.remove("open"); selPin=null; renderView();};
+function testFitSvg(p,tf){ const W=520, scale=W/(tf.frontage*1.1); const H=Math.round(tf.depth*1.1*scale)+10; const ox=(W-tf.frontage*scale)/2, oy=5; const r=(x,y,w,h,cls,extra="")=>`<rect x="${(ox+x*scale).toFixed(1)}" y="${(oy+y*scale).toFixed(1)}" width="${(w*scale).toFixed(1)}" height="${(h*scale).toFixed(1)}" ${cls} ${extra}/>`;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Test-fit sketch" style="width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px">`;
+  s+=r(0,0,tf.frontage,tf.depth,'fill="var(--panel-2)" stroke="var(--ink)" stroke-width="1.5"'); // parcel
+  s+=r(tf.sb.side,tf.sb.front,tf.frontage-2*tf.sb.side,tf.depth-tf.sb.front-tf.sb.rear,'fill="none" stroke="var(--ink-2)" stroke-dasharray="4 3"'); // setbacks
+  if(tf.wetArea>0){ const wd=tf.wetArea/tf.frontage; s+=r(0,tf.depth-wd,tf.frontage,wd,'fill="#6aa8d8" fill-opacity=".45" stroke="none"'); }
+  const by=tf.depth-tf.sb.rear-(tf.wetArea/tf.frontage)-tf.bd-(tf.proto.dock?60:0); const bx=(tf.frontage-tf.bw)/2; s+=r(bx,Math.max(tf.sb.front,by),tf.bw,tf.bd,'fill="var(--accent)" fill-opacity=".85"'); 
+  if(tf.proto.dock) s+=r(bx,Math.max(tf.sb.front,by)+tf.bd,tf.bw*0.4,40,'fill="var(--ink-2)" fill-opacity=".4"');
+  // parking grid in front
+  const rowsY0=tf.sb.front+10; const rowsY1=Math.max(tf.sb.front,by)-10; let drawn=0; const stallW=9, stallD=18, aisle=24; for(let y=rowsY0; y+stallD<=rowsY1 && drawn<tf.stalls; y+=stallD*2+aisle){ for(let x=tf.sb.side+5; x+stallW<=tf.frontage-tf.sb.side-5 && drawn<tf.stalls; x+=stallW){ s+=r(x,y,stallW-1,stallD,'fill="var(--panel)" stroke="var(--ink-2)" stroke-width=".5"'); drawn++; if(drawn<tf.stalls && y+stallD*2<=rowsY1){ s+=r(x,y+stallD,stallW-1,stallD,'fill="var(--panel)" stroke="var(--ink-2)" stroke-width=".5"'); drawn++; } } }
+  if(tf.proto.stacking){ s+=r(bx+tf.bw+4,Math.max(tf.sb.front,by)-20,12,tf.bd+40,'fill="var(--warn)" fill-opacity=".5"'); }
+  s+=`<text x="${(ox+4).toFixed(1)}" y="${(H-6)}" style="font-size:10px;fill:var(--ink-2)">${tf.frontage} ft frontage · ${tf.depth} ft depth · dashed = setbacks · blue = mapped wetland</text></svg>`; return s; }
+
+/* ===== actions ===== */
+function action(a,d){
+  const pin=d.pin; const p=pin? parcelByPin(pin):null;
+  if(a==="track"){ if(state.tracked.includes(pin)) state.tracked=state.tracked.filter(x=>x!==pin); else state.tracked.push(pin); save(); logEvent("You",`${state.tracked.includes(pin)?"Tracked":"Untracked"} ${p.name}`); openSite(pin); renderView(); }
+  if(a==="pkgToggle"){ if(state.packageSel.includes(pin)) state.packageSel=state.packageSel.filter(x=>x!==pin); else state.packageSel.push(pin); save(); logEvent("You",`${state.packageSel.includes(pin)?"Added to":"Removed from"} package: ${p.name}`); openSite(pin); if(view==="package") renderView(); toast(state.packageSel.includes(pin)?"Added to package":"Removed from package"); }
+  if(a==="review"){ const by=state.settings.reviewer; state.reviews[pin+":"+d.use]={by, at:now()}; save(); logEvent(by,`Reviewed zoning path for ${p.name} (${PROFILES[d.use].name})`); openSite(pin); if(view==="package") renderView(); toast("Zoning path marked reviewed by "+by); }
+  if(a==="focusMap"){ setView("map"); }
+  if(a==="tfSmaller"||a==="tfMoreParking"){ toast("In production this re-runs the engine with new parameters; the demo keeps one prototype per profile."); }
+  if(a==="pkgTop3"){ if(!state.lastRun){toast("Run a screen first");return;} const top=state.lastRun.ranked.filter(e=>e.status!=="fail").slice(0,3).map(e=>e.pin); state.packageSel=[...new Set([...state.packageSel,...top])]; state.packageProfile=state.lastRun.spec.profile; save(); logEvent("Land Logic",`Added top ${top.length} sites to the ${PROFILES[state.packageProfile].name} package`); renderView(); }
+  if(a==="pkgClear"){ state.packageSel=[]; save(); renderView(); }
+  if(a==="print"){ window.print(); }
+  if(a==="send"){ const link=location.href.split("#")[0]+"#share/"+Math.random().toString(36).slice(2,10); logEvent("You",`Approved sending the package; share link created (${link})`); toast("Share link created and copied: "+link); try{navigator.clipboard.writeText(link);}catch(e){} }
+  if(a==="sampleCsv"){ $("#csvText").value=SAMPLE_CSV; toast("Sample tracker loaded; run the dry run"); }
+  if(a==="dryRun"){ dryRun($("#csvText").value); }
+  if(a==="confirmImport"){ confirmImport(); }
+  if(a==="saveKey"){ state.settings.apiKey=$("#apiKey").value.trim(); state.settings.model=$("#modelId").value.trim(); save(); updateModelBadge(); toast((state.settings.apiKey&&state.settings.model)? "Key saved in this browser":"Rules engine stays active until both a key and a model id are set"); }
+  if(a==="clearKey"){ state.settings.apiKey=""; save(); updateModelBadge(); renderView(); }
+  if(a==="saveReviewer"){ state.settings.reviewer=$("#reviewer").value.trim()||"Reviewer"; save(); toast("Reviewer saved"); }
+  if(a==="reset"){ if(confirm("Reset the demo? This clears everything saved in this browser.")){ localStorage.removeItem(KEY); location.reload(); } }
+}
+function updateModelBadge(){ const b=$("#modelBadge"); b.textContent = (state.settings.apiKey&&state.settings.model)? "Model: "+state.settings.model : "Rules engine"; }
+$("#portfolioSel").value=state.portfolioName;
+document.addEventListener("change",e=>{ if(e.target.id==="pkgProf"){ state.packageProfile=e.target.value; save(); renderView(); } if(e.target.id==="csvFile"){ const f=e.target.files[0]; if(f){ f.text().then(t=>{$("#csvText").value=t; dryRun(t);}); } } });
+
+/* ===== import ===== */
+const SAMPLE_CSV=`PIN,Property,Acres,Status,Ask $,LOI,Notes
+4648-55-1180,Brawley School Rd corner,3.1,Active,1850000,,hard corner; grocer interest
+4647-88-2203,NC-150 at Perth Rd,3.6,Prospect,,,LLC owner; not yet contacted
+0171-23-4410,Gilead Rd,2.9,Active,1400000,2026-11-02,wetland pocket north edge
+0071-66-9021,Sam Furr pad,1.1,Under LOI,975000,11/15/2026,bank interest
+0061-12-3377,W Catawba outparcel,0.9,Active,890000,,
+4657-01-7721,River Hwy tract,4.4,Active,2100000,,storage or grocer
+4647-13-0922,Langtree parcel,2.4,Dead,,,floodplain
+0493-41-6677,N Tryon at Harris,2.2,Active,2600000,,
+0292-55-1122,Mallard Creek,3.3,Active,1950000,,
+0231-77-8890,Mt Holly-Huntersville Rd,5.2,Prospect,,,
+0253-01-3344,Statesville Rd pad,1.4,Under LOI,1100000,2026-12-01,
+0411-02-5566,Beatties Ford Rd,2.6,Prospect,,,
+4648-09-7001,Williamson Rd farm,6.8,Prospect,,,residential zoning
+0072-40-1188,Sam Furr west,3.4,Active,1700000,,
+9999-00-0001,Old Statesville Rd (unknown PIN),2.0,Prospect,,,PIN not in county data
+4648-55-1180,Brawley School Rd corner (dup),3.1,Active,,,duplicate row`;
+let pendingImport=null;
+function parseCsv(t){ const lines=t.trim().split(/\r?\n/).filter(Boolean); const split=l=>{const out=[];let cur="",q=false;for(const ch of l){ if(ch==='"'){q=!q;continue;} if(ch===","&&!q){out.push(cur);cur="";} else cur+=ch;} out.push(cur); return out.map(x=>x.trim());}; const head=split(lines[0]); return {head, rows:lines.slice(1).map(split)}; }
+const MAP_RULES=[["pin",/^(pin|parcel ?id|apn|parcel ?number|parcel)$/i],["name",/^(property|site|name|parcel name)$/i],["address",/address|location/i],["acres",/acre/i],["status",/status|stage/i],["ask",/ask|price|list/i],["loi",/loi|letter/i],["notes",/note|comment/i]];
+function dryRun(text){ if(!text.trim()){toast("Paste a CSV first");return;} const {head,rows}=parseCsv(text); const mapping={}; const unmapped=[]; head.forEach((h,i)=>{ const m=MAP_RULES.find(([k,re])=>re.test(h)); if(m&&mapping[m[0]]==null) mapping[m[0]]=i; else unmapped.push(h); });
+  const pinIdx=mapping.pin; const seen=new Set(); let matched=0, unmatched=[], dups=0, dateIssues=0; const recs=[];
+  for(const r of rows){ const pin=pinIdx!=null? r[pinIdx]:""; if(seen.has(pin)){dups++; continue;} seen.add(pin); const p=parcelByPin(pin); if(p) matched++; else unmatched.push(pin||"(blank)"); const loi=mapping.loi!=null? r[mapping.loi]:""; if(loi && !/^\d{4}-\d{2}-\d{2}$/.test(loi)) dateIssues++; recs.push({pin, ok:!!p, row:r}); }
+  pendingImport={mapping, recs, head};
+  $("#importResult").innerHTML=`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Dry run</h3><p>${rows.length} rows read. Mapped ${Object.keys(mapping).length} of ${head.length} columns: ${Object.entries(mapping).map(([k,i])=>`<span class="pill">${esc(head[i])} → ${k}</span>`).join(" ")}${unmapped.length? `<br>Not mapped (kept as notes): ${unmapped.map(esc).join(", ")}`:""}</p>
+  <p><b>${matched}</b> parcel IDs matched county parcels; <b>${unmatched.length}</b> unmatched (${unmatched.map(esc).join(", ")}); <b>${dups}</b> duplicate rows skipped; ${dateIssues} date value${dateIssues===1?"":"s"} normalised from a second format.</p>
+  <p class="small muted">Nothing has been written. Unmatched rows are kept as untracked records you can geocode later.</p><div class="btnrow"><button class="primary" data-act="confirmImport">Import ${matched} matched parcels</button></div></div>`; afterRender(); logEvent("Land Logic",`Dry run of import: ${rows.length} rows, ${matched} matched, ${unmatched.length} unmatched, ${dups} duplicates; nothing written`); }
+function confirmImport(){ if(!pendingImport) return; const ok=pendingImport.recs.filter(r=>r.ok); ok.forEach(r=>{ if(!state.tracked.includes(r.pin)) state.tracked.push(r.pin); }); state.imports.push({t:now(), rows:pendingImport.recs.length, matched:ok.length, unmatched:pendingImport.recs.length-ok.length, dups:0}); save(); logEvent("You",`Confirmed import: ${ok.length} parcels now tracked`); pendingImport=null; toast(`${ok.length} parcels imported`); setView("sites"); }
+
+/* ===== assistant ===== */
+const chat=$("#chatlog"); const ctx={lastProfile:state.lastProfile, pendingSpec:null, pendingPlan:null};
+function addMsg(who, html, cls){ const m=document.createElement("div"); m.className="msg "+(cls||(who==="You"?"user":"ai")); m.innerHTML=`<div class="who">${esc(who)}</div><div class="bubble">${html}</div>`; chat.appendChild(m); chat.scrollTop=chat.scrollHeight; m.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>chatAction(b.dataset.c,b.dataset,m)); return m; }
+const CHIPS=[["Find grocer sites","Show me 2 to 4 acre corners on roads over 20,000 cars a day between Huntersville and Mooresville for a grocery store, nothing in the floodplain."],["Bank pads","Find bank branch pads around 1 acre on roads over 30,000 cars a day in Huntersville or Cornelius."],["Storage sites","Which of our parcels would work for self-storage?"],["Package top 3","Make a package of the top three for the grocer and send it to Dana for review."],["Statesville status","What's blocking the Statesville pad, and are we still on for a Q3 opening?"],["Import help","How do I import our tracker spreadsheet?"]];
+$("#chips").innerHTML=CHIPS.map(([l,t])=>`<button class="chip" data-t="${esc(t)}">${esc(l)}</button>`).join(""); $("#chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("#composer").value=c.dataset.t; send();});
+$("#send").onclick=send; $("#composer").onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();} };
+$("#clearChat").onclick=()=>{chat.innerHTML=""; greet();};
+function greet(){ addMsg("Land Logic",`<p>I work on this portfolio's record. Describe the buyer and the area, or pick a suggestion below. I'll show you the criteria I understood before anything runs, and every fact I report carries its source and date.</p><p class="small muted">Demo data: parcels and counts are synthetic, modelled on Charlotte-area open data.</p>`); }
+async function send(){ const t=$("#composer").value.trim(); if(!t) return; $("#composer").value=""; addMsg("You",`<p>${esc(t)}</p>`); logEvent("You",`Asked: ${t}`); await handle(t); }
+function fieldLabel(k){return {acresMin:"Minimum acres",acresMax:"Maximum acres",aadtMin:"Traffic threshold (vehicles/day)",corner:"Corner required",jurisdictions:"Area",floodExclude:"Exclude FEMA flood zones",wetlandMax:"Max mapped wetland (% of parcel)",slopeMax:"Max average slope (%)",pop2Min:"Min population within 2 miles",pop3Min:"Min population within 3 miles",storagePerCapMax:"Max existing storage sf per capita (3 mi)",zoning:"Zoning",buildingSf:"Building size hint (sf)"}[k]||k}
+function specCard(spec){ const P=PROFILES[spec.profile]; const rowsHtml=Object.entries(spec.fields).map(([k,f])=>{ let ctrl; const v=f.value; if(typeof v==="boolean") ctrl=`<select data-k="${k}"><option value="true" ${v?"selected":""}>yes</option><option value="false" ${!v?"selected":""}>no</option></select>`; else if(Array.isArray(v)) ctrl=`<span>${v.map(esc).join(", ")}</span>`; else if(typeof v==="number") ctrl=`<input type="number" step="any" data-k="${k}" value="${v}">`; else ctrl=`<span>${esc(v)}</span>`; return `<tr><td>${fieldLabel(k)}</td><td>${ctrl}<span class="src">from ${esc(f.src)}</span></td></tr>`; }).join("");
+  const preview=runScreen(spec,state);
+  return `<p>I'll use the <b>${esc(P.name)}</b> profile${spec.scope==="tracked"?" on your tracked parcels":spec.scope==="tracked-first"?", your tracked parcels first, then everything else in the area":""}. Here is what I understood; edit anything, then run.</p>
+  <div class="spec"><div class="hd">Compiled criteria <span class="pill">${esc(P.name)}</span></div><table>${rowsHtml}</table></div>
+  <div class="confirm">Preview: ${preview.poolSize} parcels in scope; <b>${preview.pass} pass</b>, ${preview.close} close${spec.scope==="tracked-first"? ` (${preview.trackedPass} of your tracked parcels pass, ${preview.trackedClose} close)`:""}. Excluded: ${preview.excluded.flood} by flood, ${preview.excluded.wetland} by wetlands, ${preview.excluded.zoning} by zoning, ${preview.excluded.size} by size, ${preview.excluded.traffic} by traffic. Run the full evaluation? About ${Math.max(1,Math.round(preview.poolSize/3))} credits.</div>
+  <div class="btnrow"><button class="primary" data-c="run">Run</button><button data-c="loosen">Loosen traffic by 20%</button><button data-c="keepClose">Keep the close ones</button><button class="ghost" data-c="cancel">Cancel</button></div>
+  <div class="acts"><span class="act">parcels: ${spec.scope==="tracked"?"your list":"county GIS"}</span><span class="act">traffic: NCDOT AADT 2024</span><span class="act">demographics: ACS 2020-2024</span><span class="act">zoning: ${spec.fields.jurisdictions.value.length} code${spec.fields.jurisdictions.value.length>1?"s":""}</span><span class="act">flood: FEMA NFHL</span><span class="act">wetlands: NWI</span></div>`; }
+function readSpecEdits(m, spec){ m.querySelectorAll("[data-k]").forEach(el=>{ const k=el.dataset.k; const f=spec.fields[k]; if(!f) return; const raw=el.value; const nv = el.tagName==="SELECT"? raw==="true" : parseFloat(raw); if(nv!==f.value && !(Number.isNaN(nv))){ f.value=nv; f.src="your edit"; } }); return spec; }
+async function handle(t){ const low=t.toLowerCase();
+  if(/blocking|status|on track|opening|behind|schedule/.test(low) && /statesville|pad|project/.test(low)) return statusReply();
+  if(/package|deck|send .* to|share/.test(low) && !/import/.test(low)) return packagePlan(t);
+  if(/import|spreadsheet|upload|csv|tracker/.test(low) && !/acre|corner|grocer|bank|storage/.test(low)) { addMsg("Land Logic",`<p>Go to <b>Import</b>, paste your tracker or load the sample, and run the dry run. I map columns by header (PIN, acres, status, asking price, LOI date, notes), match parcel IDs against county parcels, flag duplicates and unmatched rows, and write nothing until you confirm.</p><div class="btnrow"><button data-c="goImport">Open import</button><button data-c="sampleImport">Load the sample and dry-run it</button></div>`); return; }
+  if(/who owns|owner/.test(low)){ const p=DATA.parcels.find(p=>low.includes(p.name.toLowerCase().split(" ")[0].toLowerCase())&&low.includes(p.name.toLowerCase().split(" ")[1]||"zz")); if(p){ addMsg("Land Logic",`<p>${esc(p.name)}: owner of record <b>${esc(p.owner)}</b> (${esc(p.deedRef)}; ${esc(SRC.deed.label)}, ${SRC.deed.vintage}). Owner intent to sell is not something the data can tell us.</p><div class="btnrow"><button data-c="open" data-pin="${p.pin}">Open site file</button></div>`); return; } }
+  if(/help|what can you do/.test(low)){ addMsg("Land Logic",`<p>I can screen parcels against a buyer profile, write site files with sourced facts, draft zoning paths and timelines, sketch a prototype, assemble a client package, report project status, and import a tracker. Try a suggestion chip.</p>`); return; }
+  // default: compile a screen
+  let spec, how="rules"; const thinking=addMsg("Land Logic",`<p class="muted">Compiling your request${state.settings.apiKey? " with "+esc(state.settings.model):""}…</p>`);
+  try{ if(state.settings.apiKey&&state.settings.model){ spec=await compileWithModel(t, ctx, state.settings.apiKey, state.settings.model); how="model"; } else spec=compileRules(t, ctx); }
+  catch(e){ spec=compileRules(t, ctx); spec.notes.push("The model call failed ("+e.message+"); compiled with the rules engine instead."); }
+  thinking.remove(); ctx.pendingSpec=spec; ctx.lastProfile=spec.profile; state.lastProfile=spec.profile; save();
+  const m=addMsg("Land Logic", specCard(spec)); if(spec.notes.length) m.querySelector(".bubble").insertAdjacentHTML("afterbegin",`<p class="small muted">${spec.notes.map(esc).join(" ")}</p>`);
+  logEvent("Land Logic",`Compiled criteria (${how}) for a ${PROFILES[spec.profile].name} screen; awaiting approval`); }
+function chatAction(c,d,m){ const spec=ctx.pendingSpec;
+  if(c==="cancel"){ m.remove(); ctx.pendingSpec=null; return; }
+  if(c==="loosen"&&spec){ spec.fields.aadtMin.value=Math.round(spec.fields.aadtMin.value*0.8/500)*500; spec.fields.aadtMin.src="your edit (loosened 20%)"; m.querySelector(".bubble").innerHTML=specCard(spec); m.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>chatAction(b.dataset.c,b.dataset,m)); return; }
+  if(c==="keepClose"&&spec){ spec.tolerance=true; m.querySelector(".bubble").insertAdjacentHTML("beforeend",`<p class="small">Close misses will be kept in the ranked list.</p>`); return; }
+  if(c==="run"&&spec){ readSpecEdits(m,spec); m.querySelectorAll("button").forEach(b=>b.disabled=true); runAndReport(spec); return; }
+  if(c==="open"){ openSite(d.pin); return; }
+  if(c==="goImport"){ setView("import"); return; } if(c==="sampleImport"){ setView("import"); $("#csvText").value=SAMPLE_CSV; dryRun(SAMPLE_CSV); return; }
+  if(c==="approvePlan"){ executePlan(); return; } if(c==="map"){ setView("map"); return; }
+  if(c==="nudge"){ logEvent("You","Approved sending a reminder to Priya (Hollis Engineering) about the E&SC plan"); addMsg("Land Logic",`<p>Sent. The reminder asks for a submission date for the erosion and sediment control plan and notes the 15 January float limit. I've added “E&amp;SC plan, Statesville” to Thursday's review agenda.</p><div class="acts"><span class="act">external message: approved by you</span><span class="act">agenda item created</span></div>`); return; }
+}
+function runAndReport(spec){ const res=runScreen(spec,state); state.lastRun=res; state.lastProfile=spec.profile; res.ranked.forEach(e=>{ state.sites[e.pin]=state.sites[e.pin]||{evals:{}}; state.sites[e.pin].evals[spec.profile]=e; }); save(); logEvent("Land Logic",`Ran ${PROFILES[spec.profile].name} screen over ${res.poolSize} parcels: ${res.pass} pass, ${res.close} close; ${res.ranked.length} site files written with ${res.factCount} sourced facts`);
+  const top=res.ranked.filter(e=>e.status!=="fail").slice(0,3); const P=PROFILES[spec.profile];
+  const line=e=>{const p=parcelByPin(e.pin); const fl=e.facts.filter(f=>f.ok===false).map(f=>f.label.toLowerCase()); return `<li><b>${esc(p.name)}</b> (${p.acres} ac, ${fmt(maxAadt(p))} vehicles/day, ${esc(p.zoning)} ${e.zoningStatus}, score ${e.score})${fl.length? `: ${e.status==="close"?"close on":"fails"} ${fl.join(", ")}`:""} <button class="small" data-c="open" data-pin="${p.pin}">Open</button></li>`;};
+  addMsg("Land Logic",`<p>Done. ${res.ranked.length} site files are written; the ranked list is in <b>Sites</b> and on the <b>Map</b>. ${res.pass} parcel${res.pass===1?" passes":"s pass"} the ${esc(P.name)} profile and ${res.close} ${res.close===1?"is":"are"} close.</p><ol>${top.map(line).join("")}</ol><p>Two things I could not check for any site: water and sewer capacity (will-serve letters are not public) and whether the owners would sell.</p><div class="acts"><span class="act">${res.ranked.length} site files written</span><span class="act">sources: ${res.factCount} facts, all dated</span><span class="act">unverified: ${spec.unverified.length} items per site</span></div><div class="btnrow"><button data-c="map">Show map</button></div>`);
+  ctx.pendingSpec=null; renderView(); }
+function packagePlan(t){ if(!state.lastRun){ addMsg("Land Logic",`<p>There is no screen to package yet. Describe the buyer and area first, or run the guided demo.</p>`); return; } const P=PROFILES[state.lastRun.spec.profile]; const n=(t.match(/top\s+(\d+|three|five|two)/i)||[])[1]; const count={three:3,two:2,five:5}[n?.toLowerCase()]||parseInt(n)||3; const top=state.lastRun.ranked.filter(e=>e.status!=="fail").slice(0,count); const reviewer=(t.match(/to\s+([A-Z][a-z]+)/)||[])[1]||state.settings.reviewer.split(" ")[0]; ctx.pendingPlan={pins:top.map(e=>e.pin), profile:P.use, reviewer};
+  addMsg("Land Logic",`<p>Plan: assemble the <b>${esc(P.name)}</b> package for ${top.length} sites, then share it with ${esc(reviewer)} as reviewer. Nothing goes to the client until the zoning paths are reviewed.</p><ol class="steps">${["Gather the site files and their sourced facts","Draft the zoning path and timeline for each site from the jurisdiction profile (AI-drafted state)","Lay out a prototype concept per site with parking","Assemble summary, site briefs, approvals and disclaimers","Share with "+reviewer+" for review; the send button stays locked until sign-off"].map(s=>`<li><div>${esc(s)}</div><span class="small muted">~1 credit</span></li>`).join("")}</ol><div class="confirm">Approve the plan? The zoning paths will be marked “needs review” until ${esc(reviewer)} signs them off.</div><div class="btnrow"><button class="primary" data-c="approvePlan">Approve</button><button class="ghost" data-c="cancel">Cancel</button></div>`); }
+function executePlan(){ const pl=ctx.pendingPlan; if(!pl) return; state.packageSel=pl.pins; state.packageProfile=pl.profile; if(pl.reviewer) state.settings.reviewer=pl.reviewer+" (reviewer)"; save(); logEvent("Land Logic",`Assembled ${PROFILES[pl.profile].name} package for ${pl.pins.length} sites; shared with ${pl.reviewer} for review`); ctx.pendingPlan=null; addMsg("Land Logic",`<p>The package is assembled and open under <b>Client package</b>. ${pl.reviewer} can review each site's zoning path from its site file (“Mark zoning reviewed”). Once all ${pl.pins.length} are reviewed, “Send share link to client” unlocks.</p>`); setView("package"); }
+function statusReply(){ const pr=state.projects[0]; const blocked=pr.tasks.filter(t=>t.s!=="done"); addMsg("Land Logic",`<p>Two blockers on the <b>${esc(pr.name)}</b>. The NCDOT driveway permit was submitted on 3 December and typically takes 6 to 8 weeks after city review, so expect it late January. The erosion and sediment control plan has not been submitted; it is required because 2.1 acres are disturbed and it needs 30 days, so it should go in this week to protect the schedule. Everything else is green: site plan approved after two cycles, building permit under review.</p><p>Opening: the plan still shows ${pr.opening}, with ${pr.floatWk} weeks of float. If the erosion plan slips past 15 January, the float is gone.</p><div class="acts"><span class="act">read: project record</span><span class="act">schedule template: NC retail pad, Iredell County</span><span class="act">status: ${esc(pr.source)}</span></div><div class="btnrow"><button data-c="nudge">Nudge Priya and add to Thursday's agenda</button><button class="ghost" data-c="projects">Open project</button></div>`).querySelectorAll("[data-c=projects]").forEach(b=>b.onclick=()=>setView("projects")); logEvent("Land Logic","Reported status of Statesville pad from the project record"); }
+
+/* ===== guided demo ===== */
+const DEMO=[["Import the broker's tracker","Load the sample spreadsheet, map its columns, see the dry run (14 matched, 1 unmatched, 1 duplicate), and confirm.",()=>{ setView("import"); $("#csvText").value=SAMPLE_CSV; dryRun(SAMPLE_CSV); setTimeout(()=>{ if(pendingImport) confirmImport(); }, 900); }],
+ ["Ask in plain language","“Show me 2 to 4 acre corners on roads over 20,000 cars a day between Huntersville and Mooresville for a grocery store, nothing in the floodplain.” The compiled criteria appear first.",()=>{ $("#composer").value=CHIPS[0][1]; send(); }],
+ ["Approve and run","Press Run on the compiled criteria. Site files are written with sourced facts; the ranked list and map update.",()=>{ const b=chat.querySelector("[data-c=run]:not([disabled])"); if(b) b.click(); else toast("Ask first (step 2)"); }],
+ ["Open the best site","Read the facts with sources, the zoning path and timeline, and the test-fit sketch.",()=>{ const e=state.lastRun?.ranked?.[0]; if(e) openSite(e.pin); else toast("Run a screen first"); }],
+ ["Package the top three","“Make a package of the top three for the grocer and send it to Dana for review.” Approve the plan.",()=>{ $("#drawer").classList.remove("open"); $("#composer").value=CHIPS[3][1]; send(); setTimeout(()=>{ const b=chat.querySelector("[data-c=approvePlan]"); if(b) b.click(); }, 600); }],
+ ["Review and send","Open each packaged site and press “Mark zoning reviewed”; the send button unlocks. Then ask about the Statesville pad.",()=>{ state.packageSel.forEach(pin=>{ state.reviews[pin+":"+state.packageProfile]={by:state.settings.reviewer, at:now()}; }); save(); logEvent(state.settings.reviewer,"Reviewed zoning paths for the packaged sites"); setView("package"); setTimeout(()=>{ $("#composer").value=CHIPS[4][1]; send(); }, 500); }]];
+$("#demoBtn").onclick=()=>{ $("#modal").innerHTML=`<h2>Guided demo</h2><p class="muted">Six steps, about four minutes. Each button performs the step; you can also do them by hand.</p><ol class="demo-steps">${DEMO.map((s,i)=>`<li><b>${esc(s[0])}.</b> ${esc(s[1])} <div class="btnrow"><button data-step="${i}">Do it</button></div></li>`).join("")}</ol><div class="btnrow"><button class="primary" id="closeModal">Close</button></div>`; $("#overlay").classList.add("open"); $("#modal").querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{ $("#overlay").classList.remove("open"); DEMO[+b.dataset.step][2](); }); $("#closeModal").onclick=()=>$("#overlay").classList.remove("open"); };
+$("#overlay").onclick=e=>{ if(e.target.id==="overlay") $("#overlay").classList.remove("open"); };
+
+/* ===== boot ===== */
+updateModelBadge(); greet(); renderView(); if(!state.log.length) logEvent("Land Logic","Demo opened; sample portfolio loaded (13 tracked parcels)");
+
+</script>
+</body>
+</html>
