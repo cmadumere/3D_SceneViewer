@@ -285,9 +285,11 @@ table td.no { color: var(--ink-2); }
     <li><a href="#top"><span class="n">00</span>Overview</a></li>
     <li><a href="#idea"><span class="n">01</span>The idea in one page</a></li>
     <li><a href="#segments"><span class="n">02</span>Who we serve</a></li>
+    <li><a href="#customers"><span class="n">02a</span>One model for every customer</a></li>
     <li><a href="#lifecycle"><span class="n">03</span>The lifecycle we automate</a></li>
     <li><a href="#ai"><span class="n">04</span>The AI-centric experience</a></li>
     <li><a href="#pm"><span class="n">05</span>Project and portfolio core</a></li>
+    <li><a href="#organisation"><span class="n">05a</span>Clients, projects, sites</a></li>
     <li><a href="#packaging"><span class="n">06</span>Packaging and pricing</a></li>
     <li><a href="#architecture"><span class="n">07</span>Platform architecture</a></li>
     <li><a href="#data"><span class="n">08</span>Data strategy</a></li>
@@ -313,8 +315,8 @@ table td.no { color: var(--ink-2); }
     <span><b>Basis</b> the founder's brief plus a 14-topic research programme, adversarially fact-checked, with three judged kickoff strategies</span>
   </div>
   <div class="readme">
-    <div class="box"><h4>Who should read what</h4><ul><li><b>Everyone:</b> 01, 02, 03, 15, and the demo app</li><li><b>Product and design:</b> 04, 05, 06, 11</li><li><b>Engineering and infrastructure:</b> 07, 08, 09, 10, 11</li><li><b>Commercial and legal:</b> 02, 06, 09, 12, 13</li></ul></div>
-    <div class="box"><h4>What we need from you</h4><p>Read it once end to end, comment where you disagree, then come to the kickoff ready to decide the sixteen open decisions in section 15. Each has a recommended default so silence means consent to the default.</p></div>
+    <div class="box"><h4>Who should read what</h4><ul><li><b>Everyone:</b> 01, 02, 02a, 03, 05a, 15, and the demo app</li><li><b>Product and design:</b> 04, 05, 05a, 06, 11</li><li><b>Engineering and infrastructure:</b> 05a, 07, 08, 09, 10, 11</li><li><b>Commercial and legal:</b> 02, 02a, 06, 09, 12, 13</li></ul></div>
+    <div class="box"><h4>What we need from you</h4><p>Read it once end to end, comment where you disagree, then come to the kickoff ready to decide the seventeen open decisions in section 15. Each has a recommended default so silence means consent to the default.</p></div>
     <div class="box"><h4>How this was made</h4><p>The founder's description of the product and customers was expanded into 14 research questions. Each was researched from primary sources, then independently fact-checked by a second pass that tried to refute every decision-critical number. A completeness critic then listed what web research could not settle; those items are the first customer conversations in section 13. Three kickoff strategies are compared in section 13. Sources are numbered in section 16. Two proof-of-concept apps sit beside this brief in the repository folder <code>landlogic/app</code>: the <b>map workspace</b> (<code>index.html</code>, real basemaps and live public GIS layers on the ArcGIS Maps SDK; serve the folder over http and open it) and the <b>offline walkthrough</b> (<a href="./app/offline.html">open it here</a>, no map or network needed).</p></div>
     <div class="box"><h4>Conventions</h4><p><span class="pill core">Core</span> <span class="pill pro">Pro</span> <span class="pill ent">Enterprise</span> <span class="pill addon">Add-on</span> mark where a capability sits in the packaging. Boxes labelled <b>Decision needed</b>, <b>Research says</b> and <b>Assumption</b> separate what we must choose, what the evidence shows, and what we are guessing.</p></div>
   </div>
@@ -452,6 +454,54 @@ table td.no { color: var(--ink-2); }
   </table></div>
   <div class="callout assumption"><p class="lbl">Assumption to test</p><p>Segment A will pay for the two modules as monthly add-ons once they have won one committee with them. If they will not, the modules become the Pro tier's reason to exist and segment A stays on Core.</p></div>
 </section>
+<section class="sec" id="customers">
+  <div class="sec-head"><span class="sec-num">02a</span><h2>Who Land Logic is for, and how one model fits all of them</h2></div>
+  <div class="inshort"><p class="lbl">In short</p>
+    <p>A grocer's regional real estate manager, a credit union's COO, a self-storage developer, a homebuilder division, a farm family on NC-150 and a Lake Norman economic developer answering an RFI all do the same work: turn criteria into approved sites on a schedule, with every PDF, email and call tied to the parcel. The only difference is who the work is for. Land Logic stores that difference as one flag, not as a different product.</p>
+  </div>
+
+  <div class="callout principle"><p class="lbl">The rule</p>
+    <p>One table, <strong>clients</strong>, with one flag: internal or external. A brokerage has external clients. A company sourcing land for itself has one internal client row named after the company. Underneath, Clients &rarr; Projects &rarr; Sites &rarr; Parcels is identical for everyone, so the map, the importer, the packages and the knowledge base never need to know which kind of customer they serve. No separate entity for the party the land is for, no persona vocabulary, no second question.</p>
+  </div>
+
+  <h3>Three customers, one hierarchy</h3>
+  <div class="cards two">
+    <div class="card"><span class="k">External clients</span><h4>Brokerage</h4><p>Four client rows: Publix, Truist, Sharonview FCU, Morningstar Storage, each with a project and a criteria profile (grocer, bank, bank, storage). One pursuit site can sit in two projects; each client's share link shows only its own project, so interest never leaks.</p></div>
+    <div class="card"><span class="k">One internal client</span><h4>Storage operator</h4><p>Go Store It gets one internal client row, created silently at setup. The client picker is hidden and "New project" is the first button. A later JV adds "Madison Capital (external)" and attaches the project to both. Nothing else changes.</p></div>
+    <div class="card"><span class="k">One internal client</span><h4>Landowner</h4><p>A family LLC with 120 acres near Sherrills Ford is its own client. Project: sell or option the tract. Site: three PINs. Output: a plain-language land potential page and a read-only link for a broker. Buyers who send letters are contacts on the site.</p></div>
+    <div class="card"><span class="k">Setup</span><h4>One screen</h4><p>"What best describes you?" with seven tiles: broker or advisor; retailer, bank, operator or franchise sourcing its own sites; developer or builder; landowner or seller; investor or lender; engineer, planner or consultant; public agency or economic development. The tile sets the default client kind, loads starter criteria and opens the right first view. It is one editable field, pre-selected when the person has already told us who they are.</p></div>
+  </div>
+
+  <h3>Segments in the order we reach them</h3>
+  <p>Segments are ordered by how we reach them in year one. The first six are the wedge: local, bought on a corporate card or a small departmental budget, run today on Excel plus broker email. The rest arrive through brokers and developers already on the platform. They refine, rather than replace, the A, B and C buying profiles in section 02.</p>
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th>Segment</th><th>Client kind</th><th>Day-one job</th><th>Pays</th></tr></thead>
+    <tbody>
+      <tr><td><b>Land brokers and land teams</b> (first prospect)</td><td>External, several at once</td><td>Ingest PINs, KMZ or LandVision export; score against each client's criteria; export the OM; track LOI and DD per site</td><td>$100 to 300 per seat per month; $500 to 1,500 per month for a client portal</td></tr>
+      <tr><td><b>Homebuilders and lot developers</b> (Eastwood, True, Niblock)</td><td>Internal division</td><td>Import the land tracker as is; filter by sewer proximity and zoning density; lot yield; landowner letters on parcels; land committee memo</td><td>$300 to 600 per seat, 4 to 10 seats</td></tr>
+      <tr><td><b>Storage and car wash operators</b> (Morningstar, Go Store It, Autobell, Sam's Xpress)</td><td>Internal; capital partner external</td><td>Supply per capita or competitor count per parcel; by-right versus special-use by district; competitor filing alerts</td><td>$200 to 500 per seat, 2 to 8 seats</td></tr>
+      <tr><td><b>Multifamily and BTR developers</b> (regional)</td><td>Internal; GP and LP external</td><td>UDO district filter; unit yield after tree save and SWIM buffers; rezoning tracker; investor memo</td><td>$300 to 700 per seat</td></tr>
+      <tr><td><b>Credit unions and regional banks</b> (via the broker)</td><td>Internal; board approves</td><td>Branch and competitor upload; gap map; bank pad match; CRA and LMI overlay; board packet</td><td>Credit union $3 to 15k per year; bank $10 to 50k</td></tr>
+      <tr><td><b>Lake Norman towns and EDCs</b></td><td>Internal department; prospects external under code names</td><td>Service-gap map; ownership-class filter; CIP-linked projects; RFI responder; GeoJSON back to ArcGIS</td><td>$5 to 30k per year</td></tr>
+      <tr><td><b>Self-sourcing retailers, QSR, medical, industrial, EV and fuel</b></td><td>Internal program or brand</td><td>Prototype match with AADT, access and allowed use; REC or committee package in their template; broker emails ingested</td><td>$150 to 500 per seat; sponsor contracts</td></tr>
+      <tr><td><b>Landowners, churches, franchisees, tower crews</b>; later data centers, solar, health systems</td><td>Internal, episodic or confidential</td><td>One parcel, one page, one package; assemblage and code-name projects later</td><td>Free tier plus $99 to 499 per package; enterprise via brokers on the platform</td></tr>
+    </tbody>
+  </table></div>
+  <p class="tcap">Prices are working hypotheses for design-partner conversations, not benchmarks; section 06 holds the packaging the research supports.</p>
+
+  <h3>Five tactics that carry the plan</h3>
+  <ul>
+    <li><strong>Twenty use-type criteria profiles</strong> with Charlotte-region defaults, so any visitor sees matching Lake Norman parcels in a minute without a client form.</li>
+    <li><strong>A forward-to-ingest mailbox and column-for-column Excel import</strong>, so leaving the old system and joining Land Logic are the same step.</li>
+    <li><strong>A free guest seat</strong> that lets a broker invite the grocer or the bank onto a project; when the guest converts, its external client row becomes the new workspace's internal client, data included.</li>
+    <li><strong>Pay-per-package pricing</strong> in REC, board, land committee, SCIP and RFI formats for buyers who will never buy seats.</li>
+    <li><strong>A shared jurisdiction rule base</strong> for the Charlotte UDO and the Lake Norman towns, encoded once and corrected by every customer.</li>
+  </ul>
+
+  <div class="callout"><p class="lbl">What we do not build</p>
+    <p>Sales forecasting and demographics (SiteZeus, Placer, Esri), supply databases (Radius+, Zonda), proprietary power and fiber data (LandGate), a full CRM, construction project management, or any persona-specific schema. Land Logic is the map, pipeline, package and knowledge layer that reads from those systems and exports back to them. That is what lets one small team serve twenty segments with one product.</p>
+  </div>
+</section>
 <section class="sec" id="lifecycle">
   <div class="sec-head"><span class="sec-num">03</span><h2>The lifecycle we automate</h2></div>
   <div class="inshort"><p class="lbl">In short</p>
@@ -512,7 +562,7 @@ table td.no { color: var(--ink-2); }
 
   <h3>Stage notes</h3>
   <h4>01 Search and 02 Intake</h4>
-  <p>Search is where the natural-language promise is tested first. A broker's request is turned into a visible query specification (acreage, zoning classes, road class and traffic threshold, buffer distances, exclusions, data vintage) and a count preview before it runs. Intake often happens before search in practice: the client says what they want, by phone or email. We make email a first-class intake channel, with a per-portfolio inbound address, extraction of the criteria into a draft profile, and human approval before anything is created.</p>
+  <p>Search is where the natural-language promise is tested first. A broker's request is turned into a visible query specification (acreage, zoning classes, road class and traffic threshold, buffer distances, exclusions, data vintage) and a count preview before it runs. Intake often happens before search in practice: the client says what they want, by phone or email. We make email a first-class intake channel, with a per-client inbound address, extraction of the criteria into a draft profile, and human approval before anything is created.</p>
   <h4>03 Evaluation</h4>
   <p>Evaluation turns a shortlist into site files. Each fact in a site file carries its source, date and county. Third-party reports are typed documents with extracted fields: a Phase I environmental site assessment typically costs $2,000 to $6,000 and takes two to four weeks; an ALTA survey $2,000 to $8,000 and two to four weeks.<sup class="ref"><a href="#src-58" title="Dealroom, environmental due diligence (Phase I ESA $2,000 to $6,000; 2 to 4 weeks)">58</a> <a href="#src-59" title="ALTA Land Survey, how much does an ALTA survey cost ($2,000 to $8,000 and more; 2 to 4 weeks)">59</a></sup> Those are the lead times the schedule template needs to know.</p>
   <h4>04 Selection</h4>
@@ -712,11 +762,10 @@ Compiled query (shown to the person, editable):
   <div class="table-wrap"><table class="compact">
     <thead><tr><th>Entity</th><th>What it holds</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td><b>Tenant</b></td><td>Organisation, plan, entitlements, seats, deployment tier, encryption key reference</td><td>Every row in every table carries the tenant id; enforced in the database</td></tr>
-      <tr><td><b>Portfolio</b></td><td>A set of projects for a client or a programme; buyer profiles in use; default jurisdiction templates</td><td>The broker's "the grocer's list" or the retailer's "2027 openings"</td></tr>
-      <tr><td><b>Program</b></td><td>Optional grouping of portfolios (a region, a fiscal year, a client)</td><td>Rollups only; no behaviour of its own</td></tr>
-      <tr><td><b>Project</b></td><td>One site moving through the stages; current stage; schedule; budget; team; status</td><td>The unit the agent answers questions about</td></tr>
-      <tr><td><b>Site and parcel</b></td><td>Geometry (one or more parcels), identifiers (PIN, APN), deeded and GIS acreage, address, owner of record, jurisdiction, zoning district, flags</td><td>The differentiator: peers model the deal, not the ground</td></tr>
+      <tr><td><b>Tenant</b> (the workspace, in the product's words)</td><td>Organisation, plan, entitlements, seats, the "what best describes you" bucket, deployment tier, encryption key reference</td><td>Every row in every table carries the tenant id; enforced in the database</td></tr>
+      <tr><td><b>Client</b></td><td>The party the work is for: name, one flag (internal or external), buyer profiles in use, people, brief and decisions</td><td>One table for everyone. The broker's grocer is an external client; a retailer sourcing its own sites is one internal client named after the company. The client's page is its portfolio; there is no separate portfolio object, and "the grocer's list" or "2027 openings" are tags on projects (section 05a)</td></tr>
+      <tr><td><b>Project</b></td><td>A named unit of work moving through the stages; current stage; schedule; budget; team; status; links to any number of clients and to zero or more sites</td><td>The unit the agent answers questions about; per-project site state (shortlisted, rejected, rank, score) lives on the project-to-site link</td></tr>
+      <tr><td><b>Site and parcel</b></td><td>Geometry (one or more parcels), identifiers (PIN, APN), deeded and GIS acreage, address, owner of record, jurisdiction, zoning district, flags</td><td>The differentiator: peers model the deal, not the ground. A site exists once in the workspace however many projects consider it; the county parcel sits beneath it as a reference</td></tr>
       <tr><td><b>Deal</b></td><td>Buyer, terms, LOI and PSA dates, diligence window, price, contingencies</td><td>A site can carry several deals over time</td></tr>
       <tr><td><b>Buyer profile</b></td><td>Criteria as typed rules (size, traffic, zoning, trade area, exclusions, weights) and the narrative the buyer uses</td><td>Versioned; templates per asset type; private overrides per client</td></tr>
       <tr><td><b>Pipeline, stage, task</b></td><td>Configurable stages; tasks with owner, due date, dependencies, RACI role, checklist</td><td>Dependencies shift milestone projections; templates instantiate tasks</td></tr>
@@ -726,7 +775,7 @@ Compiled query (shown to the person, editable):
       <tr><td><b>Score and judgement</b></td><td>Profile score, component scores, narrative, review state, author (model or person)</td><td>Links to the facts used</td></tr>
       <tr><td><b>Budget line</b></td><td>Amount, cost code and cost type (required), up to ten custom segments, source document</td><td>Mirrors the Procore work breakdown pattern so construction data maps cleanly<sup class="ref"><a href="#src-94" title="Procore support, about the work breakdown structure (required cost code and cost type segments plus up to ten custom segments)">94</a></sup></td></tr>
       <tr><td><b>Jurisdiction</b></td><td>Profile, code sections, process templates, fee schedule, contacts, calendars, outcome history</td><td>Shared knowledge base, published from the control plane; tenant overrides allowed</td></tr>
-      <tr><td><b>Party and contact</b></td><td>People and organisations, roles on projects, external or internal</td><td>External parties do not consume seats</td></tr>
+      <tr><td><b>Contact</b></td><td>People, with their organisation and roles on clients, projects and sites</td><td>Contacts never consume seats; there is no separate "party" entity, the client row and its flag carry that meaning</td></tr>
       <tr><td><b>Comment and mention</b></td><td>Threads on any object; mentions; resolution state</td><td>Available to guests on shared objects</td></tr>
       <tr><td><b>Event</b></td><td>Every change, by whom (person or agent), when, before and after</td><td>Audit log, replay, analytics, outcomes</td></tr>
     </tbody>
@@ -742,8 +791,8 @@ Compiled query (shown to the person, editable):
 
   <h3>Starting from scratch</h3>
   <ol>
-    <li>Choose a template (grocery anchor, bank branch, self-storage, quick-service pad, or blank).</li>
-    <li>Name the client and pick the counties. The portfolio is seeded with the jurisdiction templates for those counties.</li>
+    <li>One screen: "What best describes you?" Seven tiles plus "Something else". The answer is one field on the workspace; it decides whether clients default to external or internal, which starter criteria profiles load, and which of the four entry pathways opens first (section 05a). No other setup questions.</li>
+    <li>Pick a way in: set up a client (three questions: who, what they want, where), start a named project, just look (a sentence, an address or a PIN), or bring in existing data. Projects are seeded with the asset-type and jurisdiction templates for their counties.</li>
     <li>Add sites by address, PIN, drawing on the map, or "the parcels I've been emailing about" (email intake).</li>
     <li>Run the first screen. The guided first task ends with a shortlist on the map and the first site files written.</li>
     <li>Invite the team; assign roles; share a read-only link with the client.</li>
@@ -756,8 +805,8 @@ Compiled query (shown to the person, editable):
     <tbody>
       <tr><td>1</td><td><b>Excel and CSV</b> trackers</td><td>AI column mapping over headers and sample rows; row-level validation during upload; parcel matching by PIN or address; dry run; nothing written until confirmed</td><td>Build on an import library or in-house; Dromo publishes $599 a month for 250 imports as a benchmark.<sup class="ref"><a href="#src-96" title="Dromo pricing (Professional $599 per month, 250 imports)">96</a></sup></td></tr>
       <tr><td>2</td><td><b>Spatial files</b> (zipped shapefile, KML and KMZ, GeoJSON, CSV with coordinates)</td><td>Same formats and limits as ArcGIS Online so GIS users meet no surprises; GeoJSON under 100 MB<sup class="ref"><a href="#src-76" title="ArcGIS Online documentation, publish hosted feature layers (accepted formats; GeoJSON under 100 MB)">76</a></sup></td><td>Projection handling; attribute mapping to site fields</td></tr>
-      <tr><td>3</td><td><b>Shared drives</b> (SharePoint, Google Drive, Box, Dropbox)</td><td>Link folders to portfolios; delta or changes APIs; document typing and field extraction</td><td>A unified file-storage API (Merge Launch is $650 a month for 10 linked accounts) versus direct connectors<sup class="ref"><a href="#src-97" title="Merge unified API pricing (Launch $650 per month for 10 linked accounts)">97</a></sup></td></tr>
-      <tr><td>4</td><td><b>Email</b></td><td>Per-portfolio inbound address; extraction of criteria, offers and invoices into drafts; human approval before records are created</td><td>Zero-training intake for older users; spam and injection defence</td></tr>
+      <tr><td>3</td><td><b>Shared drives</b> (SharePoint, Google Drive, Box, Dropbox)</td><td>Link folders to clients or projects; delta or changes APIs; document typing and field extraction</td><td>A unified file-storage API (Merge Launch is $650 a month for 10 linked accounts) versus direct connectors<sup class="ref"><a href="#src-97" title="Merge unified API pricing (Launch $650 per month for 10 linked accounts)">97</a></sup></td></tr>
+      <tr><td>4</td><td><b>Email</b></td><td>Per-client or per-project inbound address; extraction of criteria, offers and invoices into drafts; human approval before records are created</td><td>Zero-training intake for older users; spam and injection defence</td></tr>
       <tr><td>5</td><td><b>CRM</b> (Salesforce, HubSpot, broker CRMs)</td><td>Contacts and deals both ways, batched</td><td>Salesforce aggregates requests per org per 24 hours; HubSpot allows 100 requests per 10 seconds on lower tiers<sup class="ref"><a href="#src-72" title="Salesforce platform API limits cheat sheet (per-org 24-hour request aggregates)">72</a> <a href="#src-73" title="HubSpot API usage details (100 requests per 10 seconds on Free and Starter)">73</a></sup></td></tr>
       <tr><td>6</td><td><b>Work management</b> (Smartsheet, monday, Asana)</td><td>One-time pipeline import; optional task sync</td><td>Smartsheet 300 requests a minute per token; monday complexity budgets per query<sup class="ref"><a href="#src-74" title="Smartsheet API limitations (300 requests per minute per token)">74</a> <a href="#src-75" title="monday.com API rate limits (complexity budgets per query and per minute)">75</a></sup></td></tr>
       <tr><td>7</td><td><b>Deal and construction systems</b> (Dealpath, Northspyre, Procore)</td><td>"Bring your export" CSV path for small firms; partner-built sync for enterprise</td><td>Dealpath's API is enterprise-gated; Procore's is public but versioned per tool<sup class="ref"><a href="#src-98" title="Dealpath FAQ (five-user minimum; quote-based pricing)">98</a> <a href="#src-70" title="Procore pricing (priced on annual construction volume; unlimited users; collaborators at no seat cost)">70</a></sup></td></tr>
@@ -770,7 +819,7 @@ Compiled query (shown to the person, editable):
     <li><strong>Roles:</strong> owner, editor, reviewer, viewer, guest. Reviewers can approve gates they are named on. Guests see only what is shared with them.</li>
     <li><strong>Reviewing and commenting never costs a seat.</strong> Procore's unlimited users, Asana's unlimited free guests and monday's free viewers set the expectation; external reviewers (clients, jurisdiction staff, consultants) are free.<sup class="ref"><a href="#src-70" title="Procore pricing (priced on annual construction volume; unlimited users; collaborators at no seat cost)">70</a> <a href="#src-99" title="monday.com, how much does monday.com cost (seat tiers; mandatory AI credit bucket for customers from 6 May 2026)">99</a></sup></li>
     <li><strong>Comment threads</strong> on any object, with mentions and resolution; <strong>approvals</strong> with the actor and reason; <strong>an exportable audit trail</strong> per project.</li>
-    <li><strong>Permissions at the portfolio and project level</strong>, so a brokerage can keep two competing buyers' portfolios apart.</li>
+    <li><strong>Permissions at the client and project level</strong>, so a brokerage can keep two competing clients' work apart; knowledge scoped to a client never reaches another client's share link (section 05a).</li>
   </ul>
 
   <h3>How work leaves the system</h3>
@@ -788,6 +837,59 @@ Compiled query (shown to the person, editable):
     </tbody>
   </table></div>
   <div class="callout decision"><p class="lbl">Decision needed (D6, section 15)</p><p>Which three importers ship in the first release. Recommended default: Excel and CSV with AI mapping, spatial files, and shared-drive linking; CRM and work-management connectors in the second cycle; Dealpath and Procore as partner integrations when an enterprise customer asks.</p></div>
+</section>
+<section class="sec" id="organisation">
+  <div class="sec-head"><span class="sec-num">05a</span><h2>How work is organised: clients, projects, sites and the layers around them</h2></div>
+  <div class="inshort"><p class="lbl">In short</p>
+    <p>Three words the user sees: clients, projects, sites. One hidden container above them (the workspace), a few record types beside them (searches, people, threads, criteria), a shared jurisdiction knowledge base, and one rule underneath: every piece of knowledge carries a scope, and only knowledge about the land itself rolls upward. Setup is one screen and one message, whoever the customer is.</p>
+  </div>
+
+  <h3>The hierarchy</h3>
+  <p>A <b>client</b> is the party the work is for. One table, one flag: internal or external. A grocer, a bank and a storage buyer are external clients of a brokerage; a retailer sourcing its own sites is one internal client named after the company. Everything underneath is identical, so the product never switches vocabulary. The client's page is the "client portfolio"; there is no separate portfolio object, and lists such as "the Lake Norman list" are tags on projects.</p>
+  <p>A <b>project</b> is a named unit of work moving through the eight lifecycle stages. Every project has a name. It holds zero, one or many sites and can be tied to any number of clients through a link that records which client is primary and, when two linked clients could compete for the same land, the user's acknowledgement that their offers and notes will be kept apart.</p>
+  <p>A <b>site</b> is one or more county parcels, or a portion of one, treated as a single candidate. It belongs to the workspace, exists once however many projects consider it, and keeps a history that outlives any project. Per-project state (shortlisted, rejected, rank, score, reason) lives on the project-to-site link, so a corner rejected for the grocer in 2026 arrives clean when the bank asks in 2027. The county parcel record sits beneath the site as a reference; assemblages, renumbered PINs and no-store licences break if the site <i>is</i> the county record.</p>
+
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th>Layer</th><th>What it holds</th><th>Who sees it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Workspace</b></td><td>The paying account: seats, the "what best describes you" bucket, preferences, forked templates</td><td>Settings only</td></tr>
+      <tr><td><b>Clients</b></td><td>The party the work is for, internal or external; criteria profiles; people; brief and decisions</td><td>The user; a client sees only its own page via a share link</td></tr>
+      <tr><td><b>Projects</b></td><td>Named work through the stages; tasks, schedule, deals, threads; links to clients and sites</td><td>The team; clients see what is scoped to them</td></tr>
+      <tr><td><b>Sites</b></td><td>Parcels, facts with sources, every score, every site file, visits, threads</td><td>Land facts roll to every project and client touching the site</td></tr>
+      <tr><td><b>Searches</b></td><td>Freestyle work with no project yet: criteria, area, results, log; promoted by saying so</td><td>The user; expires after 90 days if never filed</td></tr>
+      <tr><td><b>Jurisdictions</b></td><td>County and city process, durations, fees, contacts, outcome history</td><td>Every workspace, as aggregates</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Four ways in</h3>
+  <div class="cards two">
+    <div class="card"><h4>Set up a client</h4><p>Three questions: who is the client, what are they looking for, where should I look. The first-screen bucket decides whether the client defaults to external or internal and which starter criteria load; the flag is a toggle on the confirmation card, never a question. The exit is a first search filed under the client.</p></div>
+    <div class="card"><h4>Start a project</h4><p>Name it, say who it is for (any number of clients, a new one, or nobody yet), say whether there is a site or a search, and say where things stand in plain words. A template for the asset type and county instantiates the tasks. Unlinked projects sit under "Unassigned" until someone says "this is for the grocer too".</p></div>
+    <div class="card"><h4>Just look</h4><p>Type a sentence, an address or a PIN, or drop a pin. No questions. The criteria card appears, the search runs, and a search record is created silently. An address alone asks the reverse question: who in this workspace would want this land? The assistant offers once to keep the work as a project or file it under a client; promotion moves the results, it never re-runs them.</p></div>
+    <div class="card"><h4>Bring in what I already have</h4><p>Drop spreadsheets, spatial files, packages, LOIs or a mailbox. The assistant classifies them, proposes the client, project and site tree with a confidence and a source row on every node, asks at most three questions a round with defaults, shows a dry run, and writes on one confirmation. Every record carries its import; undo is one action for 30 days; a second upload of the same tracker updates instead of duplicating.</p></div>
+  </div>
+
+  <h3>Knowledge bases that grow by themselves</h3>
+  <p>Every client, project, site and jurisdiction has a knowledge base built the same way. Facts are append-only typed values with a source, vintage, licence and fetch time; events record every action by a person or the agent; notes are cited narrative sections (brief, status, decisions, people, open questions, history) regenerated when events arrive. No note contains a number that is not in a cited fact; inferred preferences are proposed, not saved; a person's edits are kept.</p>
+  <p>The scope rule makes the multi-client tie safe. Acreage, zoning and traffic are about the land and roll up to every project and client touching the site. A client's offer, criteria, rejection and correspondence travel only to that client. Schedules stop at the project; the broker's own notes stay internal. A question asked inside a project pulls the project's notes, the linked clients' briefs, the sites' land facts and the county's process knowledge, filtered to whoever is asking, so "the grocer hates mid-block" shapes the next search and never reaches the storage buyer's share link.</p>
+
+  <h3>Communication paths from any result</h3>
+  <p>A thread is created from wherever the user is looking: a shortlist row, a site file, a package, a project card. "Send this to Dana" or "ask the owner if they would sell" produces a drafted message with its facts cited, an immutable snapshot of what is sent, and an anchor to the site and project (and the client, when the recipient works for one). Team messages send at once; anything external asks for one confirmation, and zoning or permit statements wait for the named reviewer. Replies route back by a reply token, feed the knowledge base, and turn offers, dates and attachments into drafts awaiting a yes.</p>
+
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th>Pathway</th><th>Questions asked</th><th>Minimum data</th><th>Ends with</th></tr></thead>
+    <tbody>
+      <tr><td><b>First screen</b></td><td>One: what best describes you</td><td>A bucket</td><td>Four chips</td></tr>
+      <tr><td><b>Set up a client</b></td><td>Three</td><td>Name, asset type, area</td><td>A first search filed to the client</td></tr>
+      <tr><td><b>Start a project</b></td><td>Three or four</td><td>A name</td><td>A project with tasks, sites and client links</td></tr>
+      <tr><td><b>Just look</b></td><td>None</td><td>One sentence or an address</td><td>A search that can be promoted later</td></tr>
+      <tr><td><b>Bring in my data</b></td><td>Up to three per round</td><td>The files</td><td>A populated workspace with undo</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout principle"><p class="lbl">Principle</p><p>Clients, projects and sites are the only levels; everything else is a record type or a rule, invisible until needed. No party taxonomy, no portfolio object, no "who is this land for" question. A workspace is one row and a bucket; a client is one row and a flag.</p></div>
+
+  <div class="callout decision"><p class="lbl">Decision needed (D17, section 15)</p><p>Whether a project tied to two competing clients needs a reviewer's sign-off before either receives an artefact, or whether the one-line acknowledgement at linking time is enough for the first release.</p></div>
 </section>
 <section class="sec" id="packaging">
   <div class="sec-head"><span class="sec-num">06</span><h2>Packaging and pricing</h2></div>
@@ -1491,7 +1593,7 @@ Compiled query (shown to the person, editable):
 <section class="sec" id="decisions">
   <div class="sec-head"><span class="sec-num">15</span><h2>Risks, assumptions and open decisions</h2></div>
   <div class="inshort"><p class="lbl">In short</p>
-    <p>Sixteen decisions, each with a recommended default drawn from the evidence; silence at kickoff means consent to the default. Below them, the risks we are carrying and the assumptions the plan rests on, so that the people who disagree can say so now.</p>
+    <p>Seventeen decisions, each with a recommended default drawn from the evidence; silence at kickoff means consent to the default. Below them, the risks we are carrying and the assumptions the plan rests on, so that the people who disagree can say so now.</p>
   </div>
 
   <h3>Decisions for kickoff</h3>
@@ -1512,6 +1614,7 @@ Compiled query (shown to the person, editable):
     <li><b>Primary cloud.</b> One cloud for two years, chosen for managed PostGIS, containers and model endpoints; customer-cloud ports later. <em>Default: AWS unless a founder preference or credits argue otherwise (section 07).</em></li>
     <li><b>Security timeline.</b> SOC 2 Type I by about month six, Type II by month twelve to fifteen; trust centre before the first segment C conversation. <em>Default: adopt (section 07).</em></li>
     <li><b>Legal posture.</b> Decision support with human review; conceptual test-fits only; no owner outreach; no-training default; prohibited consequential uses; entitlement metadata in code. <em>Default: adopt (section 09).</em></li>
+    <li><b>Competing clients on one project.</b> Whether a project linked to two clients who could compete for the same land needs a reviewer's sign-off before either receives an artefact. <em>Default: the one-line acknowledgement at linking time is enough for the first release; scoped knowledge keeps their offers and notes apart (section 05a).</em></li>
   </ol>
 
   <h3>Risks we are carrying</h3>
@@ -1549,10 +1652,14 @@ Compiled query (shown to the person, editable):
   <p><b>The map workspace</b> (<code>app/index.html</code>) is the one to show customers. It is a web GIS: Esri basemaps (gray canvas, topographic, imagery, streets) with a 3D terrain toggle; parcels queried live from the Mecklenburg and Iredell county services for the area you ask about or draw; NCDOT traffic counts and segments, FEMA flood zones, National Wetlands Inventory, Charlotte and Iredell zoning, Census tracts with ACS population and income, USGS elevation for slope, Valhalla drive-time areas and place search. The assistant compiles a plain-language request into visible criteria, the spatial screen runs in the browser (geodesic areas, overlay shares, 2 and 3 mile trade areas apportioned from tracts, corner and frontage detection from road segments), results are drawn on the map, each site file lists every fact with its source and whether it came from a live service or the demo layer, the test-fit is drawn on the real parcel outline, and the client package captures map snapshots. When a service is unreachable the layer falls back to an embedded demo layer and says so. It loads the ArcGIS Maps SDK from Esri's CDN, so it needs to be served over http (for example <code>python3 -m http.server</code> in the folder) and an internet connection; <code>app/README.md</code> lists every source, what is live and what is demo, settings and licensing notes.</p>
   <p><b>The offline walkthrough</b> (<a href="./app/offline.html">app/offline.html</a>) is the earlier click-through version with the same assistant flow, import, site files, permit path, test-fit numbers and package on a fixed demonstration dataset. It works anywhere, including inside this brief's hosting, and is the fallback for a demo without connectivity.</p>
 
+  <h3>Design documents</h3>
+  <p>Two working documents behind sections 02a and 05a sit beside this brief: <a href="docs/HIERARCHY_SPEC.md"><code>docs/HIERARCHY_SPEC.md</code></a> (the entity model, the four entry pathways, knowledge-base mechanics, threads and the import contract) and <a href="docs/SEGMENTS_AND_GTM.md"><code>docs/SEGMENTS_AND_GTM.md</code></a> (the segment list, client-kind mapping and the tactics that carry year one).</p>
+
   <h3>Glossary</h3>
   <dl class="defs">
     <dt>AADT</dt><dd>Annual average daily traffic, the vehicles-per-day figure published per road segment by state departments of transportation.</dd>
     <dt>Buyer profile</dt><dd>A versioned set of typed site criteria (size, traffic, zoning, trade area, exclusions, weights) that describes what one buyer type wants; applied across a portfolio by the agent.</dd>
+    <dt>Client</dt><dd>The party the work is for. One table, one flag: internal (a company sourcing land for itself) or external (a brokerage's buyer). Clients hold projects; projects hold sites.</dd>
     <dt>Cell</dt><dd>One complete deployment of the application plane (web application, agent layer, domain services, data platform) defined in infrastructure code; shared, dedicated, or in a customer's cloud account.</dd>
     <dt>Compiled query</dt><dd>The visible, editable specification the assistant produces from a plain-language request before anything runs.</dd>
     <dt>Entitlement document</dt><dd>The per-tenant record of plan, seats, features, modules, limits and roles that every part of the product consults.</dd>
@@ -1560,10 +1667,11 @@ Compiled query (shown to the person, editable):
     <dt>Golden set</dt><dd>Real questions and tasks with expert-labelled answers used to score every release of the AI layer.</dd>
     <dt>Jurisdiction knowledge base</dt><dd>Profiles, code text, process templates and outcome history per city and county, published from the control plane to every cell.</dd>
     <dt>MCP</dt><dd>Model Context Protocol, the open standard through which assistants call external tools and data; Regrid, Placer.ai, TestFit, Giraffe and Esri ship servers.</dd>
-    <dt>Project record</dt><dd>The append-only ledger of criteria, evidence, judgements, documents, decisions, tasks and outcomes attached to a site and portfolio.</dd>
+    <dt>Project record</dt><dd>The append-only ledger of criteria, evidence, judgements, documents, decisions, tasks and outcomes attached to a project and its sites, with client-scoped entries visible only to that client.</dd>
     <dt>Review state</dt><dd>AI-drafted, Reviewed (named person and date) or Certified (third-party letter attached).</dd>
     <dt>Segments A, B, C</dt><dd>Small brokerage or land packager; mid-size enterprise real estate team; large enterprise real estate team.</dd>
     <dt>SIG, CAIQ, SOC 2, VPAT</dt><dd>Security questionnaires (Shared Assessments SIG; Cloud Security Alliance CAIQ), the service-organisation controls report, and the accessibility conformance report enterprise buyers request.</dd>
+    <dt>Workspace</dt><dd>The paying account (the tenant, in architecture terms): seats, preferences, forked templates and the one "what best describes you" bucket chosen on the first screen.</dd>
     <dt>Walking skeleton</dt><dd>The thinnest end-to-end slice through the whole stack (login, import, screen, evaluate, package, share) in production before features are added.</dd>
   </dl>
 
@@ -1580,9 +1688,9 @@ Compiled query (shown to the person, editable):
       <tr><td>06 AI experience for non-technical users</td><td>Adoption by age, accessibility, design guidance, evaluation</td><td>04</td></tr>
       <tr><td>07 SaaS architecture and deployment tiers</td><td>Tenancy, cells, security questionnaires, compliance costs, billing stack</td><td>07</td></tr>
       <tr><td>08 Pricing and packaging benchmarks</td><td>Peer prices, hybrid and credit models, public contracts</td><td>06</td></tr>
-      <tr><td>09 Project management and onboarding</td><td>Data models of peers, importers, API limits, outputs</td><td>05</td></tr>
+      <tr><td>09 Project management and onboarding</td><td>Data models of peers, importers, API limits, outputs</td><td>05, 05a</td></tr>
       <tr><td>10 Technical stack and AI architecture</td><td>Databases, tiles, renderers, workflow engines, model access, observability</td><td>07</td></tr>
-      <tr><td>11 Go-to-market and segments</td><td>Segment sizes, buying processes, design partners, events</td><td>02, 12, 13</td></tr>
+      <tr><td>11 Go-to-market and segments</td><td>Segment sizes, buying processes, design partners, events</td><td>02, 02a, 12, 13</td></tr>
       <tr><td>12 Legal, regulatory and data licensing</td><td>Vendor terms, AI liability, state AI laws, people data, contracts</td><td>09</td></tr>
       <tr><td>13 Kickoff and ideation methodology</td><td>Discovery, design partners, evals, team, cadence</td><td>13, 14</td></tr>
       <tr><td>14 AI in proptech and GeoAI trends</td><td>Surveys, funding, Esri, open geospatial models, failures</td><td>01, 12</td></tr>
