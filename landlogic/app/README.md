@@ -57,6 +57,10 @@ The map workspace is growing an organisation layer around the search. The design
 - [`../docs/SEGMENTS_AND_GTM.md`](../docs/SEGMENTS_AND_GTM.md): why one `clients` table with an internal/external flag covers every customer, the segment table, the one-screen entry pathway, and the tactics for year one.
 - [`../index.html`](../index.html): the vision brief; sections 02a and 05a summarise the two documents above.
 
+## Tinkering
+
+The single file is built from the fragments in [`dev/app/`](dev/app/) by `dev/build.py`; the Playwright harness, mock services and node probes are in [`dev/`](dev/) too. [`dev/DEV.md`](dev/DEV.md) says how to run, rebuild and test, and where to start for a new profile, phrase, bucket, import format or live layer.
+
 ## Settings
 
 - **Data mode**: auto (live with demo fallback), live only, demo only.
