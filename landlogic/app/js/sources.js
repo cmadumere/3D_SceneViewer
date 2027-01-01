@@ -74,14 +74,29 @@ const Regrid = {
     const fs = (d.features || []).map(toParcel); fs.more = !!(d.exceededTransferLimit || (d.properties && d.properties.exceededTransferLimit)); return fs;
   },
   async zoning(id) { if (!id) return null; const d = await getJson(this.base() + "/5/query", { where: "zoning_id=" + Math.trunc(+id), outFields: "*", returnGeometry: false, f: "json" }, { name: "Regrid zoning" }); const f = (d.features || [])[0]; return f ? toZoning(f.attributes) : null; },
+  /* Every parcel carrying each number. Counties reuse numbers, so the caller decides which one is meant. */
   async byNumbers(pins, box) {
-    const out = new Map(); out.mode = "live"; const want = new Map();
-    for (const p of pins) { const raw = sq(p), digits = raw.replace(/\D/g, ""); for (const v of new Set([raw, digits, raw + ".000", digits + ".000", raw.replace(/[^\d.]/g, "")])) if (v && v !== ".000") want.set(v, p); }
+    const out = new Map(pins.map(p => [p, []])), want = new Map();
+    for (const p of out.keys()) { const raw = sq(p), digits = raw.replace(/\D/g, ""); for (const v of new Set([raw, digits, raw + ".000", digits + ".000", raw.replace(/[^\d.]/g, ""), raw.replace(/\.0+$/, "")])) if (v && v !== ".000") want.set(v, [...(want.get(v) || []), p]); }
     const keys = [...want.keys()];
-    for (let i = 0; i < keys.length; i += 80) { const d = await this.q({ where: `parcelnumb IN (${keys.slice(i, i + 80).map(k => `'${k}'`).join(",")})`, ...(box ? bboxParams(box) : {}), outFields: PARCEL_FIELDS.join(","), returnGeometry: false }, { timeout: 45000 }); for (const f of d.features || []) { const p = toParcel(f), k = want.get(p.pin); if (k && !out.has(k)) out.set(k, { pid: p.pin, uuid: p.uuid, name: p.title, address: p.address, acresAttr: p.acres, zoningAttr: p.zoning, jurisdiction: p.county ? p.county + " County" : "", lat: p.lat, lon: p.lon, source: "Regrid" }); } }
-    return out;
+    for (let i = 0; i < keys.length; i += 80) { const d = await this.q({ where: `parcelnumb IN (${keys.slice(i, i + 80).map(k => `'${k}'`).join(",")})`, ...(box ? bboxParams(box) : {}), outFields: PARCEL_FIELDS.join(","), returnGeometry: false }, { timeout: 45000 }); for (const f of d.features || []) { const p = toParcel(f); for (const k of want.get(p.pin) || []) out.get(k).push(p); } }
+    for (const [k, l] of out) out.set(k, dedupeStack(l)); return out;
   }
 };
+/* ---------- Which parcel does a number in someone's list mean? ---------- */
+const placeWord = s => String(s || "").toLowerCase().replace(/\b(county|parish|city of|town of|village of)\b/g, "").replace(/[^a-z]+/g, " ").trim();
+const stateOf = s => { const t = String(s || "").trim(); return FIPS[t.toUpperCase()] ? t.toUpperCase() : STATES[t.toLowerCase()] || null; };
+/* What a row or a saved record says about where the land is. */
+function whereOf(o) { const c = splitState(o.county || ""), t = splitState(o.city || ""); const isCounty = /\b(county|parish)$/i.test(t.name); return { county: placeWord(c.name) || (isCounty ? placeWord(t.name) : ""), city: isCounty ? "" : placeWord(t.name), state: stateOf(o.state) || c.state || t.state || null }; }
+const alike = (p, o) => { const street = s => { const m = String(s || "").toLowerCase().match(/^(\d+)\s+(?:[nsew]\s+|north\s+|south\s+|east\s+|west\s+)?([a-z]+)/); return m && m[1] + m[2]; }; return !!(street(o.address) && street(o.address) === street(p.address)) || !!(+o.acres > 0 && p.acres > 0 && Math.abs(o.acres - p.acres) / p.acres < .05); };
+/* A stated county or state must agree. A town may differ from the mailing town, so then the address or size must agree. */
+function inPlace(p, w, o = {}) { if (w.state && p.state && w.state !== p.state) return false; if (w.county && placeWord(p.county) !== w.county) return false; if (!w.county && w.city && ![placeWord(p.city), placeWord(p.county)].includes(w.city)) return alike(p, o); return true; }
+/* One parcel only when the evidence points to one. Otherwise `some` lists the possible ones for the person to choose from. */
+function whichParcel(list, o, near) {
+  const w = o.where || whereOf(o), fits = (list || []).filter(p => inPlace(p, w, o)); if (fits.length > 1) { const a = fits.filter(p => alike(p, o)); if (a.length === 1) return { one: a[0], some: fits }; }
+  if (w.county || w.city) return { one: fits.length === 1 ? fits[0] : null, some: fits };
+  const close = near ? fits.filter(p => p.lon != null && Math.abs(p.lat - near[1]) < 1.3 && Math.abs(p.lon - near[0]) * Math.cos(near[1] * Math.PI / 180) < 1.3) : []; const l = close.length ? close : fits.filter(p => alike(p, o)); return { one: l.length === 1 ? l[0] : null, some: close.length ? close : fits };
+}
 const SMALL = /^(of|and|the|at|in|on|for)$/i, KEEP = /^(LLC|PO|LP|LLP|INC|PLLC|NC|SC|GA|US|USA|II|III|IV|HOA|NE|NW|SE|SW|N|S|E|W|DBA|PC|PA|FBO)$/i;
 const nice = s => String(s || "").trim().toLowerCase().split(/\s+/).map((w, i) => KEEP.test(w) ? w.toUpperCase() : i && SMALL.test(w) ? w : w.replace(/(^|[-/&'(])([a-z])(?=[a-z])/g, (m, a, b) => a + (a === "'" ? b : b.toUpperCase())).replace(/^[a-z]$/, c => c.toUpperCase())).join(" ").replace(/\bMc([a-z])/g, (m, c) => "Mc" + c.toUpperCase());
 function floodInfo(raw, zone) {
@@ -124,11 +139,12 @@ const STATES = { alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", cal
 const FIPS = { AL: "01", AK: "02", AZ: "04", AR: "05", CA: "06", CO: "08", CT: "09", DE: "10", DC: "11", FL: "12", GA: "13", HI: "15", ID: "16", IL: "17", IN: "18", IA: "19", KS: "20", KY: "21", LA: "22", ME: "23", MD: "24", MA: "25", MI: "26", MN: "27", MS: "28", MO: "29", MT: "30", NE: "31", NV: "32", NH: "33", NJ: "34", NM: "35", NY: "36", NC: "37", ND: "38", OH: "39", OK: "40", OR: "41", PA: "42", RI: "44", SC: "45", SD: "46", TN: "47", TX: "48", UT: "49", VT: "50", VA: "51", WA: "53", WV: "54", WI: "55", WY: "56" };
 const ABBR = Object.fromEntries(Object.entries(FIPS).map(([a, f]) => [f, a])); const STATE_NAME = Object.fromEntries(Object.entries(STATES).map(([n, a]) => [a, nice(n)]));
 function splitState(text) { let t = String(text || "").trim().replace(/\s+/g, " "), st = null; const low = t.toLowerCase(); for (const n in STATES) if (low.endsWith(" " + n) || low.endsWith("," + n)) { st = STATES[n]; t = t.slice(0, -n.length); break; } if (!st) { const m = t.match(/[, ]+([A-Za-z]{2})\.?$/); if (m && FIPS[m[1].toUpperCase()] && (/,/.test(m[0]) || m[1] === m[1].toUpperCase())) { st = m[1].toUpperCase(); t = t.slice(0, m.index); } } return { name: t.replace(/[,\s]+$/, ""), state: st }; }
-async function findPlace(text, near) {
+async function findPlace(text, near, o = {}) {
   const { name, state } = splitState(text); if (!name) return null; const isCounty = /\bcounty$/i.test(name); const base = sq(name.replace(/\s+county$/i, "")); const st = state ? ` AND STATE='${FIPS[state]}'` : "";
   const layers = isCounty ? [82] : [28, 30]; const rank = c => near ? Math.hypot((+c.lon - near[0]) * Math.cos(near[1] * Math.PI / 180), +c.lat - near[1]) : 0;
   const hits = (await Promise.all(layers.map(l => getJson(TIGER + "tigerWMS_Current/MapServer/" + l + "/query", { where: `UPPER(BASENAME)='${base.toUpperCase()}'${st}`, outFields: "NAME,BASENAME,STATE,GEOID,CENTLAT,CENTLON", returnGeometry: false, f: "json" }, { name: "Census boundaries" }).then(d => (d.features || []).map(f => ({ layer: l, geoid: f.attributes.GEOID, name: f.attributes.BASENAME + (isCounty ? " County" : ""), state: ABBR[f.attributes.STATE], lat: +f.attributes.CENTLAT, lon: +f.attributes.CENTLON }))).catch(() => [])))).flat().sort((a, b) => rank(a) - rank(b));
   if (hits.length) { const h = hits[0]; const g = await queryAll(TIGER + "tigerWMS_Current/MapServer/" + h.layer, { where: `GEOID='${h.geoid}'`, outFields: "GEOID", maxAllowableOffset: 0.0005 }, { name: "Census boundaries" }); if (g[0]) return { label: h.name + ", " + h.state, geometry: g[0].geometry, bbox: T.bbox(g[0]), lat: h.lat, lon: h.lon, others: hits.length - 1 }; }
+  if (o.townsOnly) return null;
   const d = await getJson("https://photon.komoot.io/api/", { q: text, limit: 5, lang: "en", ...(near ? { lon: near[0].toFixed(3), lat: near[1].toFixed(3), zoom: 9 } : {}) }, { name: "Place search", timeout: 9000, tries: 2 });
   const f = (d.features || []).find(x => x.properties.countrycode === "US"); if (!f) return null; const p = f.properties, c = f.geometry.coordinates;
   const box = p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : padBox([c[0], c[1], c[0], c[1]], p.housenumber ? 0.15 : 2);
@@ -152,7 +168,7 @@ const Overture = {
 const js = s => { try { return typeof s === "string" ? JSON.parse(s) : s || {}; } catch (e) { return {}; } };
 /* What each kind of project competes with, in Overture's categories, plus a first guess at the building. */
 const USES = {
-  grocer: { name: "Grocery store", one: "grocery store", noun: "chain grocery stores", tax: /^(grocery_store|supermarket)$/, chain: true, drop: /pickup|tire|optical|pharmacy|\bgas\b|fuel|\babc\b|liquor|\bwine\b/i, also: /^(walmart( supercenter| neighborhood market)?|target|costco( wholesale)?|(\w+ )?sam's club|bj's wholesale( club)?|aldi|lidl|publix( super ?market.*)?|food lion.*|harris teeter.*|kroger.*|whole foods.*|trader joe's|sprouts.*|(the )?fresh market|lowe'?s foods?( store)?|ingles.*|bi-lo|piggly wiggly.*|save[- ]a[- ]lot|earth fare|safeway|albertsons|h-?e-?b.*|wegmans|giant( food)?|stop & shop|shoprite|hy-vee.*|meijer|winn-dixie|winco.*|food city|market basket|hannaford|ralphs|vons)$/i, osm: "shop='supermarket' OR name IN ('Walmart','Walmart Supercenter','Target','Costco')", acres: [4, 12], zones: ["Commercial", "Mixed", "Planned"], sqft: 45000, floors: 1, park: 4.5 },
+  grocer: { name: "Grocery store", one: "grocery store", noun: "chain grocery stores", tax: /^(grocery_store|supermarket)$/, chain: true, drop: /pickup|tire|optical|pharmacy|\bgas\b|fuel|\babc\b|liquor|\bwine\b/i, also: /^(walmart( supercenter| neighborhood market)?|target|costco( wholesale)?|(\w+ )?sam's club|bj's wholesale( club)?|aldi|lidl|publix( super ?market.*)?|food lion.*|harris teeter.*|kroger.*|whole foods.*|trader joe's|sprouts.*|(the )?fresh market|lowe'?s foods?( store)?|ingles\b.*|bi-lo|piggly wiggly.*|save[- ]a[- ]lot|earth fare|safeway|albertsons|h-?e-?b\b.*|wegmans|giant( food)?|stop & shop|shoprite|hy-vee.*|meijer|winn-dixie|winco.*|food city|market basket|hannaford|ralphs|vons)$/i, osm: "shop='supermarket' OR name IN ('Walmart','Walmart Supercenter','Target','Costco')", acres: [4, 12], zones: ["Commercial", "Mixed", "Planned"], sqft: 45000, floors: 1, park: 4.5 },
   bank: { reach: 10, name: "Bank branch", one: "bank branch", noun: "bank branches", tax: /^(bank_or_credit_union|bank|credit_union)$/, osm: "amenity='bank'", osmLayer: "Amenities", acres: [0.8, 2.5], zones: ["Commercial", "Mixed", "Planned"], sqft: 3500, floors: 1, park: 5 },
   storage: { name: "Self storage", one: "self storage facility", noun: "self storage facilities", tax: /^(self_storage_facility|storage_facility)$/, osm: "shop='storage_rental'", acres: [2.5, 7], zones: ["Commercial", "Industrial", "Mixed", "Planned"], sqft: 90000, floors: 3, park: 0.25 },
   homeimp: { name: "Home improvement", one: "home improvement store", noun: "home improvement stores", also: /^(lowe'?s( home improvement)?|the home depot|home depot|menards|ace hardware.*|true value.*|floor (&|and) decor|tractor supply.*|harbor freight.*|84 lumber)$/i, osm: "shop IN ('doityourself','hardware')", acres: [9, 20], zones: ["Commercial", "Planned", "Mixed"], sqft: 110000, floors: 1, park: 4 },
@@ -174,7 +190,7 @@ async function competitors(use, area) { const box = T.bbox(area);
   }
   return mergeNear(list, 260);
 }
-function mergeNear(list, metres) { const out = []; for (const a of list.sort((x, y) => (y.conf || 0) - (x.conf || 0))) { if (out.some(b => (a.address && a.address === b.address && /\d/.test(a.address) && b.key === a.key) || (b.key === a.key || (a.key && b.key && (b.key.startsWith(a.key + " ") || a.key.startsWith(b.key + " ")))) && Math.hypot((a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180), a.lat - b.lat) * 111320 < metres)) continue; out.push(a); } return out; }
+function mergeNear(list, metres) { const out = []; for (const a of list.sort((x, y) => (y.conf || 0) - (x.conf || 0))) { if (out.some(b => (a.address && a.address === b.address && /\d/.test(a.address) && b.key === a.key) || (b.key === a.key || (a.key && b.key && (b.key.startsWith(a.key + " ") || a.key.startsWith(b.key + " ") || b.key.endsWith(" " + a.key) || a.key.endsWith(" " + b.key)))) && Math.hypot((a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180), a.lat - b.lat) * 111320 < metres)) continue; out.push(a); } return out; }
 /* Metro-wide store counts. OpenStreetMap keeps some stores as points and bigger ones as building outlines: both are read, then merged. */
 async function metroStores(use, geometry, box) {
   const U = USES[use]; if (!U || !U.osm) return null; const q = { where: U.osm, ...bboxParams(box) }; const o = { name: "OpenStreetMap stores", timeout: 45000, max: 8000 };
@@ -199,8 +215,8 @@ async function elevationGrid(box, z = 15) {
   return (lon, lat) => { const X = fx(lon), Y = fy(lat), d = px.get(Math.floor(X) + "/" + Math.floor(Y)); if (!d) return null; const k = (Math.min(255, Math.floor((Y % 1) * 256)) * 256 + Math.min(255, Math.floor((X % 1) * 256))) * 4; return (d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768) * FT; };
 }
 async function trafficNear(geometry, maxFt = 400) {
-  const box = padBox(T.bbox(geometry), maxFt / 5280); const fs = await queryAll(HPMS, { where: "AADT>0", ...bboxParams(box), outFields: "RouteName,RouteNumber,AADT,DATA_YEAR,THROUGH_LANES" }, { name: "Traffic counts" });
-  const near = T.buffer(T.polygon(geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates[0]), maxFt / FT, { units: "meters" }); const by = new Map(); for (const f of fs) { if (!f.geometry || !T.booleanIntersects(f, near)) continue; const a = f.properties, k = nice(String(a.RouteName || "").replace(/_/g, " / ")).replace(/\b([a-z]{2}|i|us|sr|cr|fm)-(?=\d)/gi, s => s.toUpperCase()) || "the adjoining road"; const h = by.get(k); if (!h || h.aadt < a.AADT) by.set(k, { road: k, aadt: a.AADT, year: a.DATA_YEAR, lanes: a.THROUGH_LANES }); } return [...by.values()].sort((a, b) => b.aadt - a.aadt).slice(0, 4);
+  const box = padBox(T.bbox(geometry), maxFt / 5280); const fs = await queryAll(HPMS, { where: "AADT>0", ...bboxParams(box), outFields: "RouteName,RouteNumber,AADT,DATA_YEAR,THROUGH_LANES,F_SYSTEM,ACCESS_CONTROL" }, { name: "Traffic counts" });
+  const near = T.buffer(T.polygon(geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates[0]), maxFt / FT, { units: "meters" }); const by = new Map(); for (const f of fs) { if (!f.geometry || !T.booleanIntersects(f, near)) continue; const a = f.properties, k = nice(String(a.RouteName || "").replace(/_/g, " / ")).replace(/\b([a-z]{2}|i|us|sr|cr|fm)-(?=\d)/gi, s => s.toUpperCase()) || "the adjoining road"; const h = by.get(k); if (!h || h.aadt < a.AADT) by.set(k, { road: k, aadt: a.AADT, year: a.DATA_YEAR, lanes: a.THROUGH_LANES, limited: +a.F_SYSTEM === 1 || +a.F_SYSTEM === 2 || +a.ACCESS_CONTROL === 1 }); } return [...by.values()].sort((a, b) => b.aadt - a.aadt).slice(0, 4);
 }
 
 /* ---------- Drive times and people ---------- */

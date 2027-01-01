@@ -19,7 +19,7 @@ A map for finding, checking and presenting land, on real parcels. Double-click `
 | **Save this land** | It goes into a project, for a client if there is one. Notes, dates and history collect there |
 | **What fits here?** | Land left after setbacks, flood, wetlands, streams and power lines, with a first building and parking sketch. Mark your own areas to avoid. Save it for Google Earth |
 | **Make a report** | A printable landscape report: summary, site, what fits, trade area, competition, market, jobs and stores, next steps |
-| **Import** | Spreadsheets, emails, notes, KML and GeoJSON become clients, projects and land, matched to real parcels, with undo |
+| **Import** | Spreadsheets, emails, notes, KML and GeoJSON become clients, projects and land, matched to real parcels, with undo. A county or state column helps, because counties reuse parcel numbers; a number that could mean two places is left for you to match |
 
 ## Where the facts come from
 
