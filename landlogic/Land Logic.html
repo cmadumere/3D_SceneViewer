@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Land Logic</title>
+<style>body{font:18px/1.5 "Segoe UI",system-ui,sans-serif;color:#15241f;background:#f3f6f3;margin:0;height:100vh;display:grid;place-items:center;text-align:center}main{max-width:460px;padding:24px}button{font:inherit;font-weight:600;padding:10px 20px;border:0;border-radius:9px;background:#17443a;color:#fff}</style></head>
+<body><main><p id="m">Getting the latest Land Logic…</p><button id="b" hidden onclick="location.reload()">Try again</button></main>
+<script>
+/* Keep this one file and double-click it. Each time it opens, it fetches the newest Land Logic from GitHub and runs it.
+   Saved work, the parcel link and the Claude key stay in this browser. */
+(async () => {
+  const repo = "cmadumere/3D_SceneViewer", branches = ["claude/blissful-dirac-136m1y", "master"], dir = "/landlogic/app/";
+  const get = async u => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status + " " + u); return r.text(); };
+  let html, base; for (const b of branches) {
+    /* Ask which commit is newest so every file comes from the same version. If GitHub won't say, use the branch itself. */
+    let at = b; try { at = JSON.parse(await get(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(b)}`)).sha || b; } catch (e) { /* busy or limited */ }
+    try { base = `https://raw.githubusercontent.com/${repo}/${at}${dir}`; html = await get(base + "index.html"); break; } catch (e) { console.warn(e); }
+  }
+  if (!html) throw new Error("not found");
+  const found = [...html.matchAll(/(?:src|href)="((?:js\/|vendor\/|app\.css)[^"]*)"/g)].map(m => m[1]);
+  const urls = await Promise.all(found.map(async f => URL.createObjectURL(new Blob([await get(base + f)], { type: /\.css/.test(f) ? "text/css" : "text/javascript" }))));
+  found.forEach((f, i) => { html = html.replace(`"${f}"`, `"${urls[i]}"`); });
+  document.open(); document.write(html); document.close();
+})().catch(e => { console.error(e); document.getElementById("m").textContent = "Land Logic couldn't be fetched. Check your internet connection, then try again."; document.getElementById("b").hidden = false; });
+</script></body></html>

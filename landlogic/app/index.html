@@ -7,34 +7,45 @@
 <title>Land Logic</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317443a'/%3E%3Cpath d='M7 21 13 8l12 4-4 13z' fill='none' stroke='%23f2b33d' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://js.arcgis.com/5.2/esri/themes/light/main.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=50a8a80e72">
 <script type="module" src="https://js.arcgis.com/5.2/"></script>
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
 <header id="bar">
-  <button id="home" class="brand" type="button" title="Back to the start"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 22 12 6l15 5-5 16z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg><span>Land Logic</span></button>
-  <form id="find" role="search" autocomplete="off">
-    <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="q" type="text" enterkeyhint="search" placeholder="Address, owner, or the land you need" aria-label="Search by address, owner, parcel number, or describe the land you need">
-    <button type="submit" class="go">Search</button>
-  </form>
-  <nav><button id="nav-work" type="button">Clients &amp; projects</button><button id="nav-import" type="button">Import</button><button id="nav-set" type="button">Settings</button></nav>
+  <button id="home" class="brand" type="button" title="Back to the start"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M5 22 12 6l15 5-5 16z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg><span>Land Logic</span></button>
+  <nav><button id="nav-work" type="button">Projects</button><button id="nav-import" type="button">Bring in files</button><button id="nav-set" type="button">Settings</button></nav>
 </header>
-<aside id="panel" aria-live="polite"><button id="grab" type="button" aria-label="Show more or less of this panel"><i></i></button><div id="view"></div></aside>
+<div id="tabs" role="group" aria-label="Show"><button type="button" data-side="chat">Claude</button><button type="button" data-side="view">Details</button></div>
+<section id="chat" aria-label="Chat with Claude">
+  <div class="chead"><b id="cname">Claude</b><button id="cnew" class="link small" type="button" hidden>New chat</button></div>
+  <div id="ckey"></div>
+  <div id="cbody"><div id="cstart"></div><div id="log" aria-live="polite"></div></div>
+  <form id="find" autocomplete="off">
+    <div id="queue"></div><div id="att" class="chips"></div>
+    <textarea id="q" rows="1" placeholder="Tell Claude what you need" aria-label="Message Claude, or type an address, owner or parcel number"></textarea>
+    <div class="crow"><button id="clip" class="link" type="button">Add a file</button><span class="grow"></span><button id="stop" class="btn" type="button" hidden>Stop</button><button id="send" class="main" type="submit">Send</button></div>
+  </form>
+</section>
+<aside id="panel" aria-label="Details"><div id="view"></div></aside>
+<button id="grab" type="button" aria-label="Make this area taller or shorter"><i></i></button>
 <div id="maptools"><button id="base" type="button">Streets</button><button id="locate" type="button">My location</button></div>
 <div id="hint" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="modal" hidden></div>
 <div id="book" hidden></div>
 <input id="file" type="file" multiple hidden>
-<script src="vendor/geo-tools.js"></script>
-<script src="js/sources.js"></script>
-<script src="js/org.js"></script>
-<script src="js/app.js"></script>
-<script src="js/sitecheck.js"></script>
-<script src="js/book.js"></script>
-<script src="js/assistant.js"></script>
+<script src="vendor/geo-tools.js?v=50a8a80e72"></script>
+<script src="vendor/claude-sdk.js?v=50a8a80e72"></script>
+<script src="js/version.js?v=50a8a80e72"></script>
+<script src="js/sources.js?v=50a8a80e72"></script>
+<script src="js/org.js?v=50a8a80e72"></script>
+<script src="js/app.js?v=50a8a80e72"></script>
+<script src="js/sitecheck.js?v=50a8a80e72"></script>
+<script src="js/book.js?v=50a8a80e72"></script>
+<script src="js/cycle.js?v=50a8a80e72"></script>
+<script src="js/tools.js?v=50a8a80e72"></script>
+<script src="js/agent.js?v=50a8a80e72"></script>
 <script type="module">start().catch(fatal);</script>
 </body>
 </html>
