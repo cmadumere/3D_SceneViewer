@@ -8,15 +8,19 @@
 (async () => {
   const repo = "cmadumere/3D_SceneViewer", branches = ["claude/blissful-dirac-136m1y", "master"], dir = "/landlogic/app/";
   const get = async u => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status + " " + u); return r.text(); };
-  let html, base; for (const b of branches) {
-    /* Ask which commit is newest so every file comes from the same version. If GitHub won't say, use the branch itself. */
-    let at = b; try { at = JSON.parse(await get(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(b)}`)).sha || b; } catch (e) { /* busy or limited */ }
-    try { base = `https://raw.githubusercontent.com/${repo}/${at}${dir}`; html = await get(base + "index.html"); break; } catch (e) { console.warn(e); }
+  const kept = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage is off */ } };
+  let html, base, pinned, why; for (const b of branches) {
+    /* Ask which commit is newest so every file comes from the same version. If GitHub won't say, use the last one it named, then the branch itself. */
+    const mark = "landlogic.commit." + b; let at = kept(mark); try { at = JSON.parse(await get(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(b)}`)).sha || at; if (at) keep(mark, at); } catch (e) { why = e; if (/^4(04|22)/.test(e.message)) at = null; } pinned = !!at; at = at || b;
+    try { base = `https://raw.githubusercontent.com/${repo}/${at}${dir}`; html = await get(base + "index.html"); break; } catch (e) { why = e; console.warn(e); }
   }
-  if (!html) throw new Error("not found");
+  if (!html) throw why;
   const found = [...html.matchAll(/(?:src|href)="((?:js\/|vendor\/|app\.css)[^"]*)"/g)].map(m => m[1]);
-  const urls = await Promise.all(found.map(async f => URL.createObjectURL(new Blob([await get(base + f)], { type: /\.css/.test(f) ? "text/css" : "text/javascript" }))));
+  const text = await Promise.all(found.map(f => get(base + f)));
+  /* Read from the branch, files can be a few minutes apart. Never run a mixture. */
+  const want = (html.match(/\?v=([0-9a-f]+)/) || [])[1], got = ((text[found.findIndex(f => /version\.js/.test(f))] || "").match(/build:\s*"([0-9a-f]+)"/) || [])[1]; if (!pinned && want !== got) throw new Error("409 still updating");
+  const urls = text.map((t, i) => URL.createObjectURL(new Blob([t], { type: /\.css/.test(found[i]) ? "text/css" : "text/javascript" })));
   found.forEach((f, i) => { html = html.replace(`"${f}"`, `"${urls[i]}"`); });
   document.open(); document.write(html); document.close();
-})().catch(e => { console.error(e); document.getElementById("m").textContent = "Land Logic couldn't be fetched. Check your internet connection, then try again."; document.getElementById("b").hidden = false; });
+})().catch(e => { console.error(e); document.getElementById("m").textContent = /^\d{3}/.test(e && e.message) ? "GitHub isn't giving out the newest version right now. Your saved work is safe. Try again in a few minutes." : "Land Logic couldn't be fetched. Check your internet connection, then try again."; document.getElementById("b").hidden = false; });
 </script></body></html>

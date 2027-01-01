@@ -11,7 +11,7 @@ Use one of these. Both always give you the newest version, so there is nothing t
 
 The first time, choose what describes you and paste your Regrid FeatureServer link, then paste a Claude API key at the top of the chat. Each is asked for once.
 
-**The Claude key** comes from [platform.claude.com](https://platform.claude.com/settings/keys). Use is billed to that account, so set a monthly limit there. The key stays in your browser and goes only to Anthropic. What you type, attached files and the open project are sent to Claude; the parcel link is not. A version for other people to log in to needs a small server to hold the key. Never put a key in this code.
+**The Claude key** comes from [platform.claude.com](https://platform.claude.com/settings/keys). Use is billed to that account, so set a monthly limit there. The key stays in your browser and goes only to Anthropic. What you type, attached files and the open project are sent to Claude. The app takes the parcel link out of any text it sends, but don't attach a PDF or picture that shows it. A version for other people to log in to needs a small server to hold the key. Never put a key in this code.
 
 **The parcel link contains a private token.** The app keeps it in your browser and sends it only to the link's own host. Backups leave it out. Do not commit it, email it or put it in a document.
 
@@ -21,7 +21,7 @@ Tell Claude what you need in plain English. It works on live data and writes int
 
 what's needed → land → scores, side by side → chosen site → owner letter and offer → due diligence → budget → permits → dates → site updates → closeout
 
-Every project shows one next step with one button. Claude asks before choosing a site or moving a project to contract or later, never sends messages itself, and its last turn can be undone. The app, not the model, does the sums, the dates and the scores. Every part can also be changed by hand.
+Every project shows one next step with one button. Claude asks before choosing or dropping a site, changing deal terms, or moving a project to contract or later, never sends messages itself, and its last turn can be undone. The app, not the model, does the sums, the dates and the scores. Every part can also be changed by hand.
 
 Without a key the chat box still searches addresses, owners, parcel numbers and land, and the map, site check, reports and projects all work.
 
